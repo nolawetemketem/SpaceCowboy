@@ -29,7 +29,10 @@ namespace SpaceCowboy
         public int Voted => votes.Count(v => v >= 0);
         public bool AllVoted => Voted == votes.Length;
 
-        /// <summary>The maps that can host this mode: every map but the training area (capture the flag needs flags).</summary>
+        /// <summary>
+        /// The maps that can host this mode: every map but the training area (capture the flag needs flags;
+        /// a race lays its own course on any map).
+        /// </summary>
         public static List<string> MapsFor(GameMode mode, string trainingMap)
         {
             var all = Maps.All();

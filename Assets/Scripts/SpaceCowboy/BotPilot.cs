@@ -39,8 +39,15 @@ namespace SpaceCowboy
         [Tooltip("Closer than this it breaks away rather than ramming.")]
         public float breakAwayDistance = 55f;
 
+        /// <summary>
+        /// In a race: the point to fly to next (the next gate). Set, it flies the course instead of hunting, and only
+        /// turns aside for a target that's nearly ahead anyway.
+        /// </summary>
+        public Func<Vector3> course;
+
         Rigidbody body;
         ShipWeapon weapon;
+        float kickLeft, slowLeft;
         Damageable health;
         Func<IEnumerable<Damageable>> enemies;
         ArenaMap map;
@@ -89,7 +96,14 @@ namespace SpaceCowboy
             if (target) TrackTarget(dt);
 
             Vector3 here = transform.position;
-            Vector3 wanted = Steer(here, out float speed, out Vector3 aimAt);
+            float speed;
+            Vector3 aimAt;
+            Vector3 wanted = course != null ? FollowCourse(here, out speed, out aimAt) : Steer(here, out speed, out aimAt);
+            // A race's boost ring or nitro, and its shock.
+            kickLeft -= dt;
+            slowLeft -= dt;
+            if (kickLeft > 0f) speed *= 1.45f;
+            if (slowLeft > 0f) speed *= 0.5f;
             wanted = Avoid(here, wanted, speed);
 
             // Turn toward the wanted heading at the turn rate, banking into the turn.
@@ -112,6 +126,8 @@ namespace SpaceCowboy
             foreach (var enemy in enemies())
             {
                 if (!CanSee(enemy)) continue;
+                // Racing, it only takes shots on the way: a target behind or off to the side isn't worth turning for.
+                if (course != null && Vector3.Angle(transform.forward, enemy.transform.position - transform.position) > 50f) continue;
                 float distance = Vector3.Distance(transform.position, enemy.transform.position);
                 if (distance < bestDistance)
                 {
@@ -178,6 +194,28 @@ namespace SpaceCowboy
             return (aimAt - here).normalized;
         }
 
+        /// <summary>A push for this many seconds (a boost ring, nitro), or held to half speed (a shock).</summary>
+        public void Kick(float seconds) => kickLeft = Mathf.Max(kickLeft, seconds);
+        public void Slow(float seconds) => slowLeft = Mathf.Max(slowLeft, seconds);
+
+        /// <summary>In a race: flat out for the next gate, turning a little toward a target that's nearly ahead.</summary>
+        Vector3 FollowCourse(Vector3 here, out float speed, out Vector3 aimAt)
+        {
+            speed = chaseSpeed;
+            Vector3 toGate = course() - here;
+            Vector3 way = toGate.normalized;
+            aimAt = here + transform.forward * 100f;
+            if (!target) return way;
+            Vector3 toTarget = target.transform.position - here;
+            aimAt = target.transform.position;
+            // Worth a shot only if it's not far off the line and within reach before the gate (or close anyway):
+            // then aim straight at it.
+            // Never with the gate close, though: a bot that swerves there misses the gate and has to come back.
+            if (toGate.magnitude > 150f && toTarget.magnitude < Mathf.Max(toGate.magnitude, 450f) && Vector3.Angle(way, toTarget) < 40f)
+                return toTarget.normalized;
+            return way;
+        }
+
         /// <summary>Bend the heading away from the ground, walls and anything straight ahead, and back into the map.</summary>
         Vector3 Avoid(Vector3 here, Vector3 wanted, float speed)
         {
@@ -241,12 +279,15 @@ namespace SpaceCowboy
 
         void Shoot(Vector3 here, Vector3 aimAt, float dt)
         {
+            // Racing, it shoots at targets, which don't dodge: a wider cone and a quicker trigger.
+            float cone = course != null ? fireCone * 2f : fireCone;
+            float wait = course != null ? reaction * 0.3f : reaction;
             bool lined = false;
             if (target)
             {
                 Vector3 toAim = aimAt - here;
                 lined = toAim.magnitude < weapon.range * 0.85f
-                        && Vector3.Angle(transform.forward, toAim) < fireCone
+                        && Vector3.Angle(transform.forward, toAim) < cone
                         && ClearShot(here, target);
             }
             onTarget = lined ? onTarget + dt : 0f;
@@ -254,7 +295,7 @@ namespace SpaceCowboy
             // Bursts: fire for a while, rest for a while, while it's on target.
             burstClock += dt;
             if (burstClock > burst + rest) burstClock = 0f;
-            weapon.triggerHeld = onTarget >= reaction && burstClock < burst;
+            weapon.triggerHeld = onTarget >= wait && (course != null || burstClock < burst);
         }
 
         /// <summary>Nothing solid between the guns and the target (teammates count as in the way).</summary>

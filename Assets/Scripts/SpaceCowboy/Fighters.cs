@@ -49,7 +49,7 @@ namespace SpaceCowboy
         }
     }
 
-    public enum GameMode { Training, DeathMatch, CaptureTheFlag }
+    public enum GameMode { Training, Dogfight, CaptureTheFlag, Race }
     public enum TeamSize { FreeForAll, OneVsOne, ThreeVsThree }
 
     /// <summary>Everything chosen on the menu before a match starts.</summary>
@@ -66,12 +66,12 @@ namespace SpaceCowboy
         /// <summary>How many pilots: 2 in a 1v1, 6 otherwise.</summary>
         public int Seats => size == TeamSize.OneVsOne ? 2 : 6;
 
-        /// <summary>Like "DEATH MATCH · 3V3".</summary>
+        /// <summary>Like "DOGFIGHT · 3V3".</summary>
         public string Title
         {
             get
             {
-                string mode = this.mode switch { GameMode.DeathMatch => "DEATH MATCH", GameMode.CaptureTheFlag => "CAPTURE THE FLAG", _ => "TRAINING" };
+                string mode = this.mode switch { GameMode.Dogfight => "DOGFIGHT", GameMode.CaptureTheFlag => "CAPTURE THE FLAG", GameMode.Race => "RACE", _ => "TRAINING" };
                 if (this.mode == GameMode.Training) return mode;
                 string size = this.size switch { TeamSize.FreeForAll => "FREE FOR ALL", TeamSize.OneVsOne => "1V1", _ => "3V3" };
                 return $"{mode} · {size}";

@@ -129,6 +129,7 @@ namespace SpaceCowboy
         Damageable yourHealth;
         RawImage hurtGlow;
         float hurtFlash;
+        Color flashColor = Palette.Blush;
 
         /// <summary>
         /// Show your ship's damage without numbers: the screen's edges flash red with each hit, and stay faintly red
@@ -146,7 +147,18 @@ namespace SpaceCowboy
                 hurtGlow.raycastTarget = false;
                 hurtGlow.color = Color.clear;
             }
-            health.Damaged += (amount, _) => hurtFlash = Mathf.Min(1f, hurtFlash + 0.35f + amount / Mathf.Max(health.maxHealth, 1f));
+            health.Damaged += (amount, _) =>
+            {
+                flashColor = Palette.Blush;
+                hurtFlash = Mathf.Min(1f, hurtFlash + 0.35f + amount / Mathf.Max(health.maxHealth, 1f));
+            };
+        }
+
+        /// <summary>The screen's edges flash this color for a moment (a race power-up: what you got, no words).</summary>
+        public void FlashEdges(Color color)
+        {
+            flashColor = color;
+            hurtFlash = 0.9f;
         }
 
         void UpdateHurtGlow()
@@ -154,8 +166,9 @@ namespace SpaceCowboy
             if (!hurtGlow || !yourHealth) return;
             hurtFlash = Mathf.Max(0f, hurtFlash - Time.deltaTime * 2.5f);
             float low = yourHealth.IsDead ? 0f : Mathf.Clamp01(1f - yourHealth.Health / yourHealth.maxHealth);
-            float alpha = Mathf.Max(hurtFlash * 0.8f, low * low * 0.55f);
-            var c = Palette.Blush;
+            float flash = hurtFlash * 0.8f, lowGlow = low * low * 0.55f;
+            float alpha = Mathf.Max(flash, lowGlow);
+            var c = flash >= lowGlow ? flashColor : Palette.Blush;
             c.a = alpha;
             hurtGlow.color = c;
             hurtGlow.enabled = alpha > 0.01f;
@@ -242,7 +255,24 @@ namespace SpaceCowboy
         /// The score at the top: yours, then theirs (the other team, or the best rival in free for all).
         /// All amber like the rest of the HUD: yours bright, theirs dim. It swells for a moment when it changes.
         /// </summary>
-        public void ShowScore(int yours, int theirs)
+        public void ShowScore(int yours, int theirs) =>
+            SetScoreText($"<color=#{AmberHex}>{yours}</color>  <color=#{AmberDimHex}>{theirs}</color>");
+
+        /// <summary>A race: your place out of how many (bright, then dim), and the lap under it.</summary>
+        public void ShowRace(int place, int racers, int lap, int laps)
+        {
+            SetScoreText($"<color=#{AmberHex}>{place}</color><color=#{AmberDimHex}>/{racers}</color>");
+            SetTimer($"LAP {lap}/{laps}", Palette.AmberDim);
+        }
+
+        /// <summary>The countdown before a race: 3, 2, 1, each swelling as it appears.</summary>
+        public void ShowCountdown(int seconds)
+        {
+            SetScoreText($"<color=#{AmberHex}>{seconds}</color>");
+            SetTimer("", Palette.Amber);
+        }
+
+        void SetScoreText(string text)
         {
             if (!score)
             {
@@ -251,7 +281,6 @@ namespace SpaceCowboy
                 score.alignment = TextAlignmentOptions.Top;
                 score.rectTransform.offsetMax = new Vector2(0f, -18f);
             }
-            string text = $"<color=#{AmberHex}>{yours}</color>  <color=#{AmberDimHex}>{theirs}</color>";
             score.gameObject.SetActive(true);
             if (score.text != text && !string.IsNullOrEmpty(score.text)) scorePunch = 0.4f;
             score.text = text;

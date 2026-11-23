@@ -1,4 +1,4 @@
 Desert Training|plain
-Hollow Ring|flags
 Sky Island|flags
+The Sewer|flags
 Underground City|flags

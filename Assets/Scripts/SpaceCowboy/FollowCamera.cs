@@ -44,6 +44,9 @@ namespace SpaceCowboy
         Vector3 glideFromPosition, glideFromLook;
         float glide = 1f, glideSeconds = 1f;
 
+        /// <summary>Following the craft and done swooping in from the menu.</summary>
+        public bool Settled => enabled && target && glide >= 1f;
+
         /// <summary>Cut straight to the spot behind the craft (after a reset).</summary>
         public void Snap()
         {

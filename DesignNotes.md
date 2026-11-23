@@ -2,7 +2,34 @@
 
 Everything you've said about the game so far, in one place: your vision and scope docs from the web project, what you decided while we built the Unity version, and your newest ideas.
 
-Last updated 2026-11-09.
+Last updated 2026-11-23.
+
+## Current focus: find the most fun framework (2026-11-23)
+
+**Short-term plan:** iterate on game modes to figure out which framework makes the mechanics you like about this project the most fun. The modes built so far are experiments, not the final game: Dogfight, Capture the Flag and Race each put the same pieces in a different frame.
+
+**The pieces being tested** (all built, shared by every mode):
+- Flight: yaw, pitch and roll, boost, speed and handling.
+- Shooting: lasers with an aim cursor, leading shots.
+- Specials: one per fighter, charged by a three-in-a-row streak.
+- Rings and objectives: flying cleanly through rings, gates and goals.
+- Maps: open sky (Sky Island), tight streets (Underground City), a closed loop (The Sewer).
+- Bots, so a mode can be tried with a full lobby before friends are available.
+
+**How to iterate:**
+- Play each mode by hand, alone with bots and with friends, and note what's fun, what's flat and what's confusing.
+- Change one thing at a time (rules, scoring, map, ring placement, power-ups, specials) and play again.
+- Try mixes as well as the three modes, such as rings and races inside a fight, or flags with power-up targets.
+- Keep what works and cut what doesn't; write each round's findings here.
+
+**Questions to answer:**
+- Is the fun in the fighting, the flying, or the two together?
+- Which mode makes you want to play again straight away?
+- Which mechanics feel essential, and which only add noise?
+- What's the best match length, and how many players does a match need?
+- Which framework best fits the social goal: bringing friends together, in person or online?
+
+**Afterward:** pick the framework (or a blend) to build the full game around, then polish it: sound, music, unique fighter models, more maps, split screen and online play.
 
 ## The game
 
@@ -173,10 +200,10 @@ The last two points come from a garbled part of your message ("the flag can fall
 - Sideways rotation and flips.
 - Design a HUD slot for abilities; the old "SPECIAL // COMING SOON" placeholder has been removed.
 - **Maps and modes (built):** the game scene (Prototype) holds the ship, camera, sun, HUD and menu; every map is its own scene in Assets/Maps, loaded on top of it. The original desert Training arena is the first map, Desert Training, unchanged. Each map has an ArenaMap that marks the player start, team spawns (1v1, 3v3), flag spots and the play area. Space Cowboy ▸ Maps ▸ New Map makes a ready-to-edit map; any scene saved in Assets/Maps appears on the menu by itself. To test a map, open its scene and press Play, or set Test Map on Space Cowboy Game. Main menu: TRAINING (pick a map), LOCAL › 1v1 / 3v3, ONLINE › 1v1 / 3v3 (not ready yet), SETTINGS (Sensitivity, Controls, Game: time of day).
-- **Matches (built, solo test):** LOCAL › DEATH MATCH (free for all, 1v1, 3v3) or CAPTURE THE FLAG (1v1, 3v3) › 5/10/15 minutes › map (capture the flag lists only maps with flags) › fighter. Death Match: most kills when time's up wins (team total in 3v3), no flags. Capture the Flag: first to 3, else most captures at time, a tie goes to sudden death (next capture wins). Destroyed pilots respawn at their team's spawn points. The end screen shows every pilot's kills, deaths, K/D (and flags), with PLAY AGAIN or MAIN MENU. The other seats are computer pilots (see Bots below). A hard crash (over half top speed) drops a carried flag; a dropped flag can't be grabbed back for 2 seconds.
+- **Matches (built, solo test):** LOCAL › DOGFIGHT (free for all, 1v1, 3v3) or CAPTURE THE FLAG (1v1, 3v3) › 5/10/15 minutes › map (capture the flag lists only maps with flags) › fighter. Dogfight: most kills when time's up wins (team total in 3v3), no flags. Capture the Flag: first to 3, else most captures at time, a tie goes to sudden death (next capture wins). Destroyed pilots respawn at their team's spawn points. The end screen shows every pilot's kills, deaths, K/D (and flags), with PLAY AGAIN or MAIN MENU. The other seats are computer pilots (see Bots below). A hard crash (over half top speed) drops a carried flag; a dropped flag can't be grabbed back for 2 seconds.
 - **Fighters and specials (built):** SPY, PHANTOM, HOPPER, SNIPER, TANK, RACER, all on the same ship model for now. A 3-kill streak without dying charges your special; the SPECIAL button (X on a controller, E on the keyboard) uses it whenever you like; dying loses the streak and charge and cuts a running special short. Spy: enemies marked through walls, 30 s. Phantom: see-through ghost that flies through walls (not out of the map) and bullets miss, 30 s. Hopper: two linked portals (press, then press again for the exit), 30 s, team can use them. Sniper: one beam that destroys what it hits. Tank: rams destroy ships for 30 s, plus a shield equal to its health that lasts until shot away. Racer: a 30 s tank of nitro, hold to boost. Regular boost stays on its own button. Specials work in Training too (on the practice targets).
 - **Capture the flag (built, solo test):** any map whose ArenaMap has both flag spots plays it. Each base is a big glowing ring (amber, teal) with its flag in the middle and a beam of light above. The rings float in open sky and their rims are solid: you have to fly cleanly through the middle. Taking their flag means towing their banner behind your ship on a rope, like a banner plane. Fly through your own ring to score, only while your own flag is home. Destroyed while carrying: the flag drops; your team touching it sends it home, the enemy can grab it, untouched it goes home after 15 s. R sends a carried flag home. The HUD shows the score as two bare amber numbers and a hollow diamond on where to go next, with no words. For now you're the only ship, on amber.
-- **Capture the flag maps (basics):** Space Cowboy ▸ Maps ▸ Make Capture-the-Flag Maps builds them. Sizes: goals ~2000 apart, about 15 seconds at full speed. Sky Island: a big floating island above the clouds, a goal floating in the sky past each end, inside a see-through force-field sphere. Underground City: a rock dome over a placeholder block city, a flag at each end of the main street. Hollow Ring: you fly inside the tube of a giant donut, bases on opposite sides, two ways round. Their shapes (island, clouds, barrier, city, tube) build themselves from Inspector numbers.
+- **Capture the flag maps (basics):** Space Cowboy ▸ Maps ▸ Make Capture-the-Flag Maps builds them. Sizes: goals ~2000 apart, about 15 seconds at full speed. Sky Island: a big floating island above the clouds, a goal floating in the sky past each end, inside a see-through force-field sphere. Underground City: a rock dome over a placeholder block city, a flag at each end of the main street. The Sewer: you fly inside a giant ring-shaped tunnel, bases on opposite sides, two ways round. Their shapes (island, clouds, barrier, city, tube) build themselves from Inspector numbers.
 - **Controls and settings (built):** two tabs, SENSITIVITY and CONTROLS, each fitting on one screen with no scrolling (switch with Tab, LB/RB, or a click). In game language rather than device language. Sensitivities run 0 to 10 and apply to every device: up/down, left/right, thrust, brake, and dead zone. On the CONTROLS tab, every mechanic can be remapped: select it, press the new key or controller input, confirm. If another mechanic already uses that input, the two swap. Esc and the controller's Menu button always open and close the page and can't be remapped. It's on the start menu and opens during Training. In Training it also has a MAIN MENU button that takes you back to the start menu. The game doesn't pause; the ship coasts while it's open. Everything is saved between sessions.
 - **Destruction and respawn (built):** a destroyed ship or target bursts into pieces with a flash, the pieces fall and bounce on the ground, then each one turns to a hologram and disintegrates. The ship then returns as an LED-green wireframe of its own model: lines trace along the mesh's edges from corner to corner, starting under the ship, a faint glow fills in between them, and the real ship takes over as the grid fades. It can't be hit until it's solid. Works for any model with Read/Write turned on in its import settings. Everything both effects need is made while the game loads, so neither stalls play. For testing, K blows up your ship in Training (editor and development builds only).
 - Cooldown display for boost.
@@ -216,7 +243,7 @@ The last two points come from a garbled part of your message ("the flag can fall
   - One color: the HUD, the results table and every laser are amber. Team colors stay only on the ships, flags and rings, where they tell friend from enemy.
   - In capture the flag, a diamond marks where to go next.
 - **Play area:** a map with walls (a barrier sphere or ring tube) is whatever's inside those walls. The play-area box only counts for open maps. This fixed the Phantom freezing on the flag maps.
-- **Bots:** the empty seats are computer pilots (`BotShip` builds them, `BotPilot` flies them). Training has the same bots as a free for all: five of them, everyone against everyone, you included, with nothing scored. Each one chases the nearest enemy, leads its shots and fires in bursts. It breaks away rather than ramming, keeps off the ground and walls, and patrols when nobody's around. Bots are a bit weaker than you (7 shots/s, 6 damage, looser aim). They can't see a Phantom ghost. They never pass through walls or leave the map: before each step they check for walls and the map's edge and slide along instead (they're moved directly, not by physics). Near the edge they head for the nearest middle of the map (`ArenaMap.Inside`): the tube's middle line in Hollow Ring, not the donut's hole. They don't use specials or go for flags yet.
+- **Bots:** the empty seats are computer pilots (`BotShip` builds them, `BotPilot` flies them). Training has the same bots as a free for all: five of them, everyone against everyone, you included, with nothing scored. Each one chases the nearest enemy, leads its shots and fires in bursts. It breaks away rather than ramming, keeps off the ground and walls, and patrols when nobody's around. Bots are a bit weaker than you (7 shots/s, 6 damage, looser aim). They can't see a Phantom ghost. They never pass through walls or leave the map: before each step they check for walls and the map's edge and slide along instead (they're moved directly, not by physics). Near the edge they head for the nearest middle of the map (`ArenaMap.Inside`): the tube's middle line in The Sewer, not the donut's hole. They don't use specials or go for flags yet.
 - **Getting hit:** the screen's edges flash red with each hit and stay faintly red while you're low. Health comes back (12/s) after 5 seconds without being hit. No health number.
 
 ## Look: hazy, sun-bleached air (2026-11-18)
@@ -228,3 +255,14 @@ The last two points come from a garbled part of your message ("the flag can fall
 - **Your ship:** a bold red hull with gunmetal engines, the strongest color on screen (bots never use red).
 - **Mars:** the desert is red ochre and rust (dunes, crests, hollows, mesas), not yellow sand.
 - **Where:** `Atmosphere.cs` (on the TimeOfDay object) holds a bright-day and a night preset, every number tunable; `GradientSky.shader` draws the sun; `Toon.shader` does the bleaching and shadow lift.
+
+## Race mode (2026-11-22)
+- **Menu:** LOCAL › RACE › free for all (you + 5 bots) or 1v1, then the usual lobby map vote. Any map but the training area can host a race.
+- **Course:** laid out by the race itself on whichever map won the vote (`Race.cs`). The Sewer: 12 gates around the tube. Other maps: a 10-gate oval loop around the middle, as wide as the map allows, rising and dipping, each gate lifted clear of buildings and kept inside the walls. Three laps; the first gate is the start/finish line.
+- **Gates:** amber rings flown in order; only counts flown through the right way. Your next gate glows, the one after is dim, the rest faint; the objective diamond points at your next gate.
+- **Boost rings:** small teal rings off the racing line (alternating sides) between gates. Fly through for a kick (pushes like your boost without using it).
+- **Targets:** yellow drones beside the course. Shoot one for a random power-up, used at once: NITRO (a long kick, teal edge flash), SHOCK (slows the racer just ahead to half speed, yellow; red flash if it hits you), SHIELD (blocks the next shock, amber). Leading, a shock becomes nitro. Targets come back after 8 s. Three in a row charge your fighter's special, like kills.
+- **No fighting:** all racers are on one team, so lasers only hurt targets.
+- **HUD:** place out of racers at the top (bright/dim), LAP n/3 under it; 3-2-1 countdown with everyone held still. The count starts only once the camera has finished swooping down behind your jet.
+- **End:** when you finish (or after 7 minutes). Results show each racer's place, finish time (— if not finished) and best lap.
+- **Bots:** follow the gates, turn for a target ahead if the next gate isn't close, fire quickly at targets; a bot that misses a gate loops back behind it and comes through properly. They get boosts, nitro and shocks like you.

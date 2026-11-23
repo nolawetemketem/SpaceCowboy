@@ -104,7 +104,7 @@ namespace SpaceCowboy.EditorTools
             var made = new List<string>();
             if (MakeFlagMap("Sky Island", SkyIsland, replace)) made.Add("Sky Island");
             if (MakeFlagMap("Underground City", UndergroundCity, replace)) made.Add("Underground City");
-            if (MakeFlagMap("Hollow Ring", HollowRing, replace)) made.Add("Hollow Ring");
+            if (MakeFlagMap("The Sewer", Sewer, replace)) made.Add("The Sewer");
             if (wasOpen.Length > 0) EditorSceneManager.RestoreSceneManagerSetup(wasOpen);
             UpdateBuildList();
             Debug.Log(made.Count > 0 ? $"Made {string.Join(", ", made)} in {Maps.Folder}." : "Those maps already exist. Nothing changed.");
@@ -183,7 +183,7 @@ namespace SpaceCowboy.EditorTools
         }
 
         /// <summary>Inside a giant hollow donut: the bases face each other across the ring, two ways round.</summary>
-        static void HollowRing(ArenaMap map)
+        static void Sewer(ArenaMap map)
         {
             // Around the ring from one base to the other is ~2500 units (~20 seconds), so its size stays;
             // the tube is wider, for more room to pass and dodge.

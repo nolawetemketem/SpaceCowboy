@@ -85,7 +85,7 @@ namespace SpaceCowboy
         CraftInput input;
         Transform bankPivot;
         float bank;
-        float boostTimeLeft;
+        float boostTimeLeft, kickLeft, slowLeft;
         readonly RaycastHit[] hits = new RaycastHit[8];
 
         // The flip in progress, if any.
@@ -173,6 +173,23 @@ namespace SpaceCowboy
                 boostTimeLeft -= dt;
                 if (forwardSpeed < topSpeed * boostTopSpeedMultiplier)
                     thrust += forwardThrust * boostAccelerationMultiplier;
+            }
+            // --- A kick from outside (a race's boost ring or nitro): pushes like a boost, without using yours.
+            if (kickLeft > 0f)
+            {
+                kickLeft -= dt;
+                if (forwardSpeed < topSpeed * boostTopSpeedMultiplier)
+                    thrust += forwardThrust * boostAccelerationMultiplier;
+            }
+            // --- Slowed (a race's shock): no push past half speed, and the ship drags down to it.
+            if (slowLeft > 0f)
+            {
+                slowLeft -= dt;
+                if (forwardSpeed > topSpeed * 0.5f)
+                {
+                    thrust = Mathf.Min(thrust, 0f);
+                    rb.linearVelocity *= 1f - 1.5f * dt;
+                }
             }
             rb.AddForce(forward * thrust, ForceMode.Acceleration);
 
@@ -304,6 +321,12 @@ namespace SpaceCowboy
             flipping = false;
         }
 
+        /// <summary>A push like a boost for this many seconds, from outside (a boost ring, nitro). Your own boost stays ready.</summary>
+        public void Kick(float seconds) => kickLeft = Mathf.Max(kickLeft, seconds);
+
+        /// <summary>Held to half speed for this many seconds (a shock in a race).</summary>
+        public void Slow(float seconds) => slowLeft = Mathf.Max(slowLeft, seconds);
+
         /// <summary>How fast the ship is going.</summary>
         public float Speed => rb ? rb.linearVelocity.magnitude : 0f;
 
@@ -317,7 +340,7 @@ namespace SpaceCowboy
             rb.angularVelocity = Vector3.zero;
 
             BoostCooldownLeft = 0f;
-            boostTimeLeft = 0f;
+            boostTimeLeft = kickLeft = slowLeft = 0f;
             flipping = false;
             bank = 0f;
             if (input) input.Clear();

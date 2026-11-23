@@ -12,9 +12,9 @@ namespace SpaceCowboy
     /// Ed-built screen that hovers on two little thrusters in front of the camera, with the menu on it.
     /// Pages:
     ///   Main      TRAINING (straight into the training area behind the menu), LOCAL ›, ONLINE ›, SETTINGS
-    ///   Local     DEATH MATCH ›, CAPTURE THE FLAG ›, then the size of the match (every match is 5 minutes)
+    ///   Local     DOGFIGHT ›, CAPTURE THE FLAG ›, RACE ›, then the size of the match (every match is 5 minutes)
     ///   Lobby     every pilot votes for a map; you pick your fighter here too (see Lobby)
-    ///   Online    DEATH MATCH, CAPTURE THE FLAG (not ready yet: they give a little shake)
+    ///   Online    DOGFIGHT, CAPTURE THE FLAG (not ready yet: they give a little shake)
     ///   Settings  the settings panel (sensitivity, controls, and the game's options like time of day)
     /// Works with the mouse, the keyboard (Up/Down or W/S, Enter or Space to choose, Esc or Backspace to go back)
     /// and a gamepad (D-pad or left stick, A/Cross to choose, B/Circle to go back).
@@ -226,12 +226,13 @@ namespace SpaceCowboy
 
         void ShowLocal() => ShowPage(new List<Entry>
         {
-            Choice("DEATH MATCH", () => ShowSizes(GameMode.DeathMatch), "›"),
+            Choice("DOGFIGHT", () => ShowSizes(GameMode.Dogfight), "›"),
             Choice("CAPTURE THE FLAG", () => ShowSizes(GameMode.CaptureTheFlag), "›"),
+            Choice("RACE", () => ShowSizes(GameMode.Race), "›"),
             Choice("BACK", ShowMain),
         }, "LOCAL · ↑↓ select · ESC / Ⓑ back", ShowMain);
 
-        void ShowOnline() => ShowPage(new List<Entry> { NotYet("DEATH MATCH"), NotYet("CAPTURE THE FLAG"), Choice("BACK", ShowMain) },
+        void ShowOnline() => ShowPage(new List<Entry> { NotYet("DOGFIGHT"), NotYet("CAPTURE THE FLAG"), Choice("BACK", ShowMain) },
             "ONLINE · ↑↓ select · ESC / Ⓑ back", ShowMain);
 
         /// <summary>Free for all, 1v1 or 3v3 (capture the flag is team only).</summary>
@@ -240,12 +241,16 @@ namespace SpaceCowboy
             pending = new MatchSetup { mode = mode };
             var list = new List<Entry>();
             void Size(string label, TeamSize size) => list.Add(Choice(label, () => { pending.size = size; JoinLobby(); }));
-            if (mode == GameMode.DeathMatch) Size("FREE FOR ALL", TeamSize.FreeForAll);
+            // Free for all in a dogfight or race; 1v1 in all; 3v3 only for the team games (a race has no teams).
+            if (mode != GameMode.CaptureTheFlag) Size("FREE FOR ALL", TeamSize.FreeForAll);
             Size("1V1", TeamSize.OneVsOne);
-            Size("3V3", TeamSize.ThreeVsThree);
+            if (mode != GameMode.Race) Size("3V3", TeamSize.ThreeVsThree);
             list.Add(Choice("BACK", ShowLocal));
-            ShowPage(list, (mode == GameMode.DeathMatch ? "DEATH MATCH" : "CAPTURE THE FLAG") + " · ESC / Ⓑ back", ShowLocal);
+            ShowPage(list, ModeName(mode) + " · ESC / Ⓑ back", ShowLocal);
         }
+
+        static string ModeName(GameMode mode) =>
+            mode switch { GameMode.Dogfight => "DOGFIGHT", GameMode.CaptureTheFlag => "CAPTURE THE FLAG", _ => "RACE" };
 
         // --- The lobby ----------------------------------------------------------------------------
 

@@ -9,19 +9,27 @@ using UnityEngine.UI;
 namespace SpaceCowboy
 {
     /// <summary>
-    /// The end of a match, on the same battered screen as the settings: who won, then every pilot's kills, deaths
-    /// and K/D (and captures, in capture the flag), with PLAY AGAIN and MAIN MENU.
+    /// The end of a match or race, on the same battered screen as the settings: who won, then a table of every
+    /// pilot (kills, deaths and K/D in a match; times in a race), with PLAY AGAIN and MAIN MENU.
     /// Up/Down (or the D-pad or stick) and Enter / A to choose, or click.
     /// Whoever owns it calls Tick every frame while it's showing.
     /// </summary>
     public class ResultsPanel
     {
+        /// <summary>One pilot's row: their name, then one value per column after it.</summary>
         public struct Line
         {
             public string pilot;
             public int team; // pilots of one team are listed together; free for all is all one team here
-            public int kills, deaths, captures;
+            public string[] values;
             public bool you;
+        }
+
+        /// <summary>The table, ready to show: the column headings after PILOT, and the rows in order.</summary>
+        public class Table
+        {
+            public string[] columns;
+            public List<Line> lines = new();
         }
 
         const float PadX = 34f, StickThreshold = 0.6f;
@@ -77,23 +85,29 @@ namespace SpaceCowboy
             UI.Choosable(band.gameObject, () => Select(index), chosen);
         }
 
-        public void Show(string heading, string match, List<Line> lines, bool flags)
+        public void Show(string heading, string match, Table results)
         {
             title.text = heading;
             subtitle.text = match;
 
             var text = new StringBuilder();
-            string Columns(string pilot, string kills, string deaths, string kd, string caps) =>
-                $"{pilot}<pos=40%>{kills}<pos=56%>{deaths}<pos=72%>{kd}" + (flags ? $"<pos=88%>{caps}" : "");
-            text.AppendLine($"<color=#{ColorUtility.ToHtmlStringRGB(Palette.AmberDim)}>" + Columns("PILOT", "KILLS", "DEATHS", "K/D", "FLAGS") + "</color>");
+            // The pilot's name, then each column 16% further along, starting at 40%.
+            void Row(string pilot, string[] values)
+            {
+                text.Append(pilot);
+                for (int c = 0; c < values.Length; c++) text.Append($"<pos={40 + 16 * c}%>").Append(values[c]);
+                text.AppendLine();
+            }
+            text.Append($"<color=#{ColorUtility.ToHtmlStringRGB(Palette.AmberDim)}>");
+            Row("PILOT", results.columns);
+            text.Append("</color>");
+            var lines = results.lines;
             for (int i = 0; i < lines.Count; i++)
             {
                 var line = lines[i];
                 // A blank line between teams stands in for team colors.
                 if (i > 0 && line.team != lines[i - 1].team) text.AppendLine();
-                string kd = line.deaths == 0 ? line.kills.ToString("0.00") : ((float)line.kills / line.deaths).ToString("0.00");
-                string name = line.you ? line.pilot + " (YOU)" : line.pilot;
-                text.AppendLine(Columns(name, line.kills.ToString(), line.deaths.ToString(), kd, line.captures.ToString()));
+                Row(line.you ? line.pilot + " (YOU)" : line.pilot, line.values);
             }
             table.text = text.ToString();
 

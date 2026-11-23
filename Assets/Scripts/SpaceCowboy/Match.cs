@@ -6,8 +6,8 @@ using UnityEngine;
 namespace SpaceCowboy
 {
     /// <summary>
-    /// One match of Death Match or Capture the Flag: the pilots and their teams, the clock, the score and who wins.
-    ///   Death Match (free for all, 1v1, 3v3): most kills when time runs out wins (in 3v3, the team's total). No flags.
+    /// One match of Dogfight or Capture the Flag: the pilots and their teams, the clock, the score and who wins.
+    ///   Dogfight (free for all, 1v1, 3v3): most kills when time runs out wins (in 3v3, the team's total). No flags.
     ///   Capture the Flag (1v1, 3v3): first team to 3 captures wins; if time runs out first, most captures wins,
     ///     and a tie goes to sudden death (the next capture wins).
     /// Destroyed pilots come back at their team's spawn points. Every pilot's kills, deaths and K/D are shown at the end.
@@ -32,7 +32,7 @@ namespace SpaceCowboy
         public MatchSetup Setup { get; private set; }
         public bool Over { get; private set; }
         /// <summary>The match has ended: the heading (like "YOU WIN!") and everyone's results.</summary>
-        public event Action<string, List<ResultsPanel.Line>> Ended;
+        public event Action<string, ResultsPanel.Table> Ended;
 
         readonly List<Pilot> pilots = new();
         Pilot you;
@@ -193,10 +193,10 @@ namespace SpaceCowboy
             if (Over) return;
             Over = true;
             string heading;
+            bool flagGame = Setup.mode == GameMode.CaptureTheFlag;
             if (Setup.Teams)
             {
-                // Capture the flag counts captures; team death match counts kills.
-                bool flagGame = Setup.mode == GameMode.CaptureTheFlag;
+                // Capture the flag counts captures; team dogfight counts kills.
                 int a = flagGame ? flags.ScoreOf(0) : TeamKills(0), b = flagGame ? flags.ScoreOf(1) : TeamKills(1);
                 int winner = a > b ? 0 : b > a ? 1 : -1;
                 heading = winner < 0 ? "DRAW" : winner == you.team ? "YOUR TEAM WINS!" : $"{CaptureTheFlag.TeamName(winner)} WINS";
@@ -209,11 +209,16 @@ namespace SpaceCowboy
             }
 
             // Teams are listed together (free for all is one list), best first.
-            var lines = pilots.OrderBy(p => Setup.Teams ? p.team : 0).ThenByDescending(p => p.kills).ThenBy(p => p.deaths)
-                .Select(p => new ResultsPanel.Line { pilot = p.name, team = Setup.Teams ? p.team : 0, kills = p.kills, deaths = p.deaths, captures = p.captures, you = p.you })
-                .ToList();
+            var results = new ResultsPanel.Table { columns = flagGame ? new[] { "KILLS", "DEATHS", "K/D", "FLAGS" } : new[] { "KILLS", "DEATHS", "K/D" } };
+            foreach (var p in pilots.OrderBy(p => Setup.Teams ? p.team : 0).ThenByDescending(p => p.kills).ThenBy(p => p.deaths))
+            {
+                string kd = (p.deaths == 0 ? p.kills : (float)p.kills / p.deaths).ToString("0.00");
+                var values = flagGame ? new[] { p.kills.ToString(), p.deaths.ToString(), kd, p.captures.ToString() }
+                                      : new[] { p.kills.ToString(), p.deaths.ToString(), kd };
+                results.lines.Add(new ResultsPanel.Line { pilot = p.name, team = Setup.Teams ? p.team : 0, values = values, you = p.you });
+            }
             hud.SetTimer("", Palette.Amber);
-            Ended?.Invoke(heading, lines);
+            Ended?.Invoke(heading, results);
         }
 
         void OnDestroy()

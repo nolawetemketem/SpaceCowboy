@@ -14,7 +14,7 @@ namespace SpaceCowboy
     /// the place you fly in is a map, a separate scene from Assets/Maps loaded on top of this one (see ArenaMap).
     ///   Menu:     the camera slowly circles the map; Ed's floating screen hovers in front of it.
     ///   Leaving:  TRAINING was chosen; the screen dips as its thrusters spool up, then launches straight up out of view.
-    ///   Playing:  the camera swoops down behind the craft and you play: Training, or a match (see Match).
+    ///   Playing:  the camera swoops down behind the craft and you play: Training, a match (see Match) or a race (see Race).
     ///             R resets the craft. MAIN MENU on the settings (Esc or the controller's Menu button) goes back.
     ///   Results:  a match has ended; its results are on screen (PLAY AGAIN or MAIN MENU).
     /// Your fighter's special (SpecialSlot) works in Training and in matches.
@@ -70,12 +70,13 @@ namespace SpaceCowboy
         TrainingBots trainingBots;
         CaptureTheFlag flagGame;
         Match match;
+        Race race;
         MatchSetup setup;
         SpecialSlot special;
         bool loading;
 
         /// <summary>Where you start and come back: your team's spawn in a match, the map's start spot otherwise.</summary>
-        Pose YourSpawn => match ? match.YourSpawn : new Pose(map.PlayerStartPosition, map.PlayerStartRotation);
+        Pose YourSpawn => race ? race.YourSpawn : match ? match.YourSpawn : new Pose(map.PlayerStartPosition, map.PlayerStartRotation);
 
         void GoToSpawn()
         {
@@ -134,28 +135,35 @@ namespace SpaceCowboy
             }
         }
 
-        /// <summary>The ships you're up against: the other team in a match, the bots in Training (for the Spy).</summary>
+        /// <summary>The ships you're up against: the other team in a match, the other racers, the bots in Training (for the Spy).</summary>
         IEnumerable<Transform> Enemies()
         {
             if (match) return match.EnemiesOfYou;
+            if (race) return race.RivalsOfYou;
             if (trainingBots) return trainingBots.Ships;
             return Enumerable.Empty<Transform>();
         }
 
         /// <summary>
         /// Set up what this mode needs on the loaded map: bots and any flags in Training,
-        /// the bots and clock in a match, flags in capture the flag.
+        /// the bots and clock in a match, flags in capture the flag, the course and racers in a race.
         /// </summary>
         void SetUpMode(MatchSetup chosen)
         {
             TearDownMode();
             setup = chosen;
             special.SetFighter(chosen.fighter);
-            bool flags = map.flagA && map.flagB && chosen.mode != GameMode.DeathMatch;
+            bool flags = map.flagA && map.flagB && (chosen.mode == GameMode.CaptureTheFlag || chosen.mode == GameMode.Training);
             if (chosen.mode == GameMode.Training && map.trainingBots)
                 trainingBots = TrainingBots.Create(map, craft, chosen.fighter);
             if (flags) flagGame = CaptureTheFlag.Create(map, craft, hud);
-            if (chosen.mode != GameMode.Training)
+            if (chosen.mode == GameMode.Race)
+            {
+                race = Race.Create(chosen, map, craft, hud);
+                race.Ended += ShowResults;
+                race.waitFor = () => !follow.Settled;
+            }
+            else if (chosen.mode != GameMode.Training)
             {
                 match = Match.Create(chosen, map, craft, hud, flagGame);
                 match.Ended += ShowResults;
@@ -167,9 +175,11 @@ namespace SpaceCowboy
             if (trainingBots) Destroy(trainingBots.gameObject);
             if (flagGame) Destroy(flagGame.gameObject);
             if (match) Destroy(match.gameObject);
+            if (race) Destroy(race.gameObject);
             trainingBots = null;
             flagGame = null;
             match = null;
+            race = null;
             hud.HideMatch();
         }
 
@@ -184,14 +194,14 @@ namespace SpaceCowboy
             LeaveMenu();
         }
 
-        void ShowResults(string heading, List<ResultsPanel.Line> lines)
+        void ShowResults(string heading, ResultsPanel.Table results)
         {
             state = State.Results;
             craft.controlsEnabled = false;
             if (flagGame) flagGame.enabled = false;
             if (hud.Controls.IsOpen) hud.Controls.Close();
             hud.SetMarkers(null, Color.white);
-            hud.Results.Show(heading, setup.Title + " · " + Maps.Label(mapScene), lines, setup.mode == GameMode.CaptureTheFlag);
+            hud.Results.Show(heading, setup.Title + " · " + Maps.Label(mapScene), results);
         }
 
         /// <summary>The same match again, straight away, on the same map.</summary>
@@ -257,7 +267,7 @@ namespace SpaceCowboy
             // The settings open over the game without pausing it. The ship coasts while they're up.
             var controls = hud.Controls;
             bool wrecked = destruction && destruction.Wrecked;
-            craft.controlsEnabled = !controls.IsOpen && !wrecked;
+            craft.controlsEnabled = !controls.IsOpen && !wrecked && !(race && race.Holding); // still during a race's countdown
             if (controls.IsOpen)
             {
                 controls.Tick();
