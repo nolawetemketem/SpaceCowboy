@@ -9,8 +9,7 @@ namespace SpaceCowboy
         public static readonly Color AmberDim = Hex("#a8521a");
         public static readonly Color Teal = Hex("#3e8f90");
         public static readonly Color TealGlow = Hex("#8fe3dc");
-        public static readonly Color Ball = Hex("#f7d51d");   // emoticon yellow
-        public static readonly Color Yellow = Hex("#f7d51d");
+        public static readonly Color Yellow = Hex("#f7d51d"); // emoticon yellow
         public static readonly Color Red = Hex("#d9261c");
         public static readonly Color Blush = Hex("#e8423a");
         public static readonly Color Crt = Hex("#0b0907");    // CRT black
@@ -25,7 +24,26 @@ namespace SpaceCowboy
         public static readonly Color Lid = Hex("#9da3a4");
         public static readonly Color Hinge = Hex("#6d7375");
 
-        public static readonly Color HologramBlue = Palette.Hex("#56e6ff");
+        public static readonly Color HologramBlue = Hex("#56e6ff");
+
+        /// <summary>
+        /// The sky by day and by night: the clear sky overhead (top) and just above the horizon (mid), and the
+        /// dust/haze color (horizon), which hangs low over the ground and is what distant things fade into.
+        /// Cast tints the whole picture (warm by day, cool by night). Atmosphere paints these; change them here.
+        /// </summary>
+        public readonly struct Sky
+        {
+            public readonly Color top, mid, horizon, cast;
+            public Sky(string top, string mid, string horizon, string cast)
+            {
+                this.top = Hex(top); this.mid = Hex(mid); this.horizon = Hex(horizon); this.cast = Hex(cast);
+            }
+        }
+
+        /// <summary>A hot, hazy day: blue overhead, cyan lower down, and dusty peach haze near the ground.</summary>
+        public static readonly Sky DaySky = new("#2f8fc4", "#5cb8de", "#eacbaf", "#fff6e6");
+        /// <summary>Deep dark purple, fading to a dusky glow at the horizon.</summary>
+        public static readonly Sky NightSky = new("#35283c", "#5c4862", "#6b4a5e", "#e4ebff");
 
         /// <summary>"#rrggbb" to a Color. Plain C#, so it's safe in field initializers.</summary>
         public static Color Hex(string hex)

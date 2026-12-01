@@ -9,8 +9,11 @@ EditorBuildSettings:
     path: Assets/Scenes/Prototype.unity
     guid: 99c9720ab356a0642a771bea13969a05
   - enabled: 1
-    path: Assets/Maps/Desert Training.unity
+    path: Assets/Maps/Desert.unity
     guid: 55b3d6664e8634b80812bcd5a5e5d0a7
+  - enabled: 1
+    path: Assets/Maps/Simulator.unity
+    guid: e45045cfe1b664bee92e4ee2b18ce224
   - enabled: 1
     path: Assets/Maps/Sky Island.unity
     guid: 6b156757b2cf34a948b526aa0401ba8e

@@ -69,7 +69,7 @@ namespace SpaceCowboy
         [Tooltip("How far the model leans into turns (degrees). Only the model leans; the physics body stays level.")]
         public float maxBank = 25f;
 
-        [Tooltip("Off on the start menu: the craft floats in place and ignores the controls.")]
+        [Tooltip("Off while parked, travelling, counting down or in a menu: the craft ignores the controls.")]
         public bool controlsEnabled = true;
 
         /// <summary>While true, the ship pushes as hard and as fast as a boost (the Racer's nitro).</summary>
@@ -228,6 +228,9 @@ namespace SpaceCowboy
         {
             Vector2Int direction = default;
             bool pressed = controlsEnabled && input && input.TakeFlip(out direction);
+            // Up/down flips (a snap turn around the local X axis) are commented out for now: they don't suit a
+            // fighter jet. Remove this line to bring them back. Left/right rolls still work.
+            if (direction.y != 0) pressed = false;
             if (pressed && !flipping)
             {
                 flipping = true;
@@ -302,6 +305,7 @@ namespace SpaceCowboy
 
         void OnCollisionEnter(Collision collision)
         {
+            if (Haze.Bounce(collision, rb)) return; // a haze cloud: springs you back out, it's not a crash
             // Keep the knock (the bounce and the yaw), but take away most of the tumble.
             Vector3 spin = rb.angularVelocity;
             Vector3 yaw = Vector3.up * spin.y;
@@ -358,6 +362,7 @@ namespace SpaceCowboy
             {
                 var body = hits[i].rigidbody;
                 if (body != null && !body.isKinematic) continue;
+                if (Haze.IsCloud(hits[i].collider)) continue; // clouds aren't ground to hover on
                 if (nearest == null || hits[i].distance < nearest) nearest = hits[i].distance;
             }
             return nearest;

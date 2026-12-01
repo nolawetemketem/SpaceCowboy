@@ -100,6 +100,9 @@ Material:
     - _GlossMapScale: 0
     - _Glossiness: 0
     - _GlossyReflections: 0
+    - _Haze: 0.055
+    - _HazeBase: 0
+    - _HazeHeight: 600
     - _Metallic: 0
     - _OcclusionStrength: 1
     - _Parallax: 0.005
@@ -110,6 +113,8 @@ Material:
     - _SpecularHighlights: 1
     - _SrcBlend: 1
     - _SrcBlendAlpha: 1
+    - _SunGlow: 1
+    - _SunSize: 3
     - _Surface: 0
     - _WorkflowMode: 1
     - _XRMotionVectorsPass: 1

@@ -10,18 +10,21 @@ using UnityEngine.SceneManagement;
 namespace SpaceCowboy
 {
     /// <summary>
-    /// Runs the game, like the web game's Game.ts. This scene holds the ship, camera, sun, HUD and menu;
-    /// the place you fly in is a map, a separate scene from Assets/Maps loaded on top of this one (see ArenaMap).
-    ///   Menu:     the camera slowly circles the map; Ed's floating screen hovers in front of it.
-    ///   Leaving:  TRAINING was chosen; the screen dips as its thrusters spool up, then launches straight up out of view.
-    ///   Playing:  the camera swoops down behind the craft and you play: Training, a match (see Match) or a race (see Race).
-    ///             R resets the craft. MAIN MENU on the settings (Esc or the controller's Menu button) goes back.
-    ///   Results:  a match has ended; its results are on screen (PLAY AGAIN or MAIN MENU).
-    /// Your fighter's special (SpecialSlot) works in Training and in matches.
+    /// Runs the game. You're a space cowboy: you live in a bunker in space and fly your jet to planets (maps)
+    /// to compete. This scene holds the ship, camera, sun, HUD, the bunker and the menu; each planet is a map,
+    /// a separate scene from Assets/Maps loaded on top of this one (see ArenaMap).
+    ///   Home:       in the bunker (Bunker). The menu is on the left, your ship on its pad on the right.
+    ///   Travelling: TRAIN or a match was chosen. The ship launches out of the bay into deep space, a wipe
+    ///               covers the screen with the planet's title card while it loads, then a second wipe opens on
+    ///               the planet and your ship flies in to its start spot. Then 3-2-1.
+    ///   Playing:    Training (the simulator), a match (see Match) or a race (see Race). R resets the craft.
+    ///               Esc or the controller's Menu button opens the in-game menu (MAIN MENU goes home).
+    ///   Results:    a match has ended; its results are on screen (PLAY AGAIN or MAIN MENU).
+    /// Your fighter (picked in CUSTOM) and its special (SpecialSlot) come with you everywhere.
     /// </summary>
     public class SpaceCowboyGame : MonoBehaviour
     {
-        enum State { Menu, Leaving, Playing, Results }
+        enum State { Home, Travelling, Playing, Results }
 
         public HoverCraft craft;
         public CraftInput input;
@@ -29,41 +32,36 @@ namespace SpaceCowboy
         public TimeOfDay timeOfDay;
 
         [Header("Maps")]
-        [Tooltip("The training area: the map behind the start menu, and where TRAINING takes place (a scene name in Assets/Maps). " +
-                 "The other maps are for matches only.")]
-        public string menuMap = "Desert Training";
-        [Tooltip("Testing: go straight into Training on this map (a scene name in Assets/Maps). Empty = start on the menu.")]
+        [Tooltip("Where TRAIN takes you: the simulator (a scene name in Assets/Maps). It isn't up for the vote.")]
+        public string trainingMap = "Simulator";
+        [Tooltip("Testing: go straight into Training on this map (a scene name in Assets/Maps). Empty = start at home.")]
         public string testMap = "";
 
         /// <summary>Set when Play is pressed inside a map scene: go straight into Training on that map.</summary>
         public static string MapToTest;
 
         [Header("Look")]
-        [Tooltip("Paint the Fighter like the web game: cream body, red engines.")]
+        [Tooltip("Paint the Fighter: bold red hull, gunmetal engines.")]
         public bool webFighterColors = true;
         public float fieldOfView = 65f;
 
-        [Header("Start menu")]
-        [Tooltip("Skip the menu and start Training straight away on the menu map (handy while tuning).")]
-        public bool skipMenu;
-        [Tooltip("The camera circles the field at this distance, height, and speed (radians/s).")]
-        public float orbitRadius = 250f;
-        public float orbitHeight = 65f;
-        public float orbitSpeed = 0.05f;
-        [Tooltip("The floating screen fills this share of the view.")]
-        [Range(0.2f, 0.9f)] public float screenFill = 0.6f;
-        [Tooltip("Seconds the floating screen takes to fly away once a mode is chosen.")]
-        public float flyAwaySeconds = 0.9f;
-        [Tooltip("Seconds for the camera to swoop from the overhead shot down to the craft.")]
-        public float glideSeconds = 1.8f;
+        [Header("Travel")]
+        [Tooltip("The title card stays up at least this long, even if the planet loads faster.")]
+        public float leastCardSeconds = 1.4f;
+        [Tooltip("Seconds for your ship to fly in to its start spot on arrival.")]
+        public float arrivalSeconds = 2.6f;
+        [Tooltip("Seconds of countdown before play (3-2-1).")]
+        public int countdown = 3;
 
         State state;
         Camera cam;
         Hud hud;
-        StartMenu menu;
+        StartMenu menu, pause; // the home menu in the bunker; the floating in-game menu
+        Bunker bunker;
+        Wipe wipe;
         ShipDestruction destruction;
         ShipWeapon weapon;
-        float menuTime, leavingTime;
+        Rigidbody body;
 
         ArenaMap map;
         string mapScene;
@@ -73,7 +71,7 @@ namespace SpaceCowboy
         Race race;
         MatchSetup setup;
         SpecialSlot special;
-        bool loading;
+        bool holding; // counting down: everyone waits
 
         /// <summary>Where you start and come back: your team's spawn in a match, the map's start spot otherwise.</summary>
         Pose YourSpawn => race ? race.YourSpawn : match ? match.YourSpawn : new Pose(map.PlayerStartPosition, map.PlayerStartRotation);
@@ -88,13 +86,12 @@ namespace SpaceCowboy
         {
             cam = follow.GetComponent<Camera>();
             cam.fieldOfView = fieldOfView;
-            cam.farClipPlane = Mathf.Max(cam.farClipPlane, 6000f); // see across the biggest maps
+            cam.farClipPlane = Mathf.Max(cam.farClipPlane, 9000f); // see across the biggest maps, and the bunker's starfield
+            body = craft.GetComponent<Rigidbody>();
             EnsureEventSystem();
             if (webFighterColors) PaintFighter();
 
-            hud = Hud.Create(timeOfDay);
-            hud.Controls.Closed += input.Clear; // presses made in the settings don't reach the ship
-            hud.MainMenuChosen += BackToMenu;
+            hud = Hud.Create();
 
             // Any ship can carry a ShipWeapon. If the Fighter doesn't have one in the scene, give it the default.
             weapon = craft.GetComponent<ShipWeapon>();
@@ -107,32 +104,34 @@ namespace SpaceCowboy
 
             special = SpecialSlot.Attach(craft, Fighters.Chosen, hud, () => map, Enemies);
             hud.Results.PlayAgain += PlayAgain;
-            hud.Results.MainMenu += BackToMenu;
+            hud.Results.MainMenu += GoHomeFromPlay;
 
-            menu = StartMenu.Create(cam, timeOfDay);
-            menu.TrainingMap = menuMap;
+            bunker = Bunker.Build(craft.transform);
+            wipe = Wipe.Create();
+            menu = StartMenu.CreateHome();
+            menu.TrainingMap = trainingMap;
             menu.FighterPicture = FighterPortrait.Take(craft.transform.Find("BankPivot"));
-            menu.TrainingChosen += () => StartCoroutine(Begin(new MatchSetup { mode = GameMode.Training, map = menuMap, fighter = Fighters.Chosen }));
-            menu.MatchChosen += chosen => StartCoroutine(Begin(chosen));
-            menu.gameObject.SetActive(false);
-            craft.controlsEnabled = false;
-            follow.enabled = false;
+            menu.TrainingChosen += () => StartCoroutine(Travel(new MatchSetup { mode = GameMode.Training, map = trainingMap, fighter = Fighters.Chosen }));
+            menu.MatchChosen += chosen => StartCoroutine(Travel(chosen));
+            menu.FighterChosen += fighter => special.SetFighter(fighter);
+            pause = StartMenu.Create(cam);
+            pause.Resumed += input.Clear; // presses made in the menu don't reach the ship
+            pause.MainMenuChosen += GoHomeFromPlay;
 
-            // A map scene's Play button, or the Testing field, goes straight into Training.
-            string straightTo = !string.IsNullOrEmpty(MapToTest) ? MapToTest : !string.IsNullOrEmpty(testMap) ? testMap : skipMenu ? menuMap : null;
+            // A map scene's Play button, or the Testing field, goes straight into Training there.
+            string straightTo = !string.IsNullOrEmpty(MapToTest) ? MapToTest : !string.IsNullOrEmpty(testMap) ? testMap : null;
             MapToTest = null;
-            yield return LoadMap(straightTo ?? menuMap);
-            if (!map) yield break;
-
-            // The craft waits at its start spot, floating, while the menu is up.
-            craft.ResetTo(map.PlayerStartPosition, map.PlayerStartRotation);
-            menu.gameObject.SetActive(true);
-            state = State.Menu;
-            if (straightTo != null)
+            if (straightTo == null)
             {
-                SetUpMode(new MatchSetup { mode = GameMode.Training, map = mapScene, fighter = Fighters.Chosen });
-                StartPlaying(fromMenu: false);
+                GoHome();
+                yield break;
             }
+            menu.Show(false);
+            yield return LoadMap(straightTo);
+            if (!map) yield break;
+            SetUpMode(new MatchSetup { mode = GameMode.Training, map = mapScene, fighter = Fighters.Chosen });
+            GoToSpawn();
+            BeginPlay();
         }
 
         /// <summary>The ships you're up against: the other team in a match, the other racers, the bots in Training (for the Spy).</summary>
@@ -143,6 +142,188 @@ namespace SpaceCowboy
             if (trainingBots) return trainingBots.Ships;
             return Enumerable.Empty<Transform>();
         }
+
+        // --- Home -----------------------------------------------------------------------------------
+
+        /// <summary>In the bunker: your ship parked on its pad, the camera on it, the menu up.</summary>
+        void GoHome()
+        {
+            state = State.Home;
+            hud.Show(false);
+            follow.enabled = false;
+            Park(bunker.ShipPose);
+            var view = bunker.HomeCamera(cam);
+            cam.transform.SetPositionAndRotation(view.position, view.rotation);
+            if (timeOfDay)
+            {
+                timeOfDay.AlwaysDay = true;
+                timeOfDay.Indoors = false;
+                timeOfDay.GetComponent<Atmosphere>().UseSpace();
+            }
+            menu.Show(true);
+            menu.Unlock();
+        }
+
+        /// <summary>Hold the ship still at a pose, out of the physics and with the controls off (home, launch, arrival).</summary>
+        void Park(Pose pose)
+        {
+            craft.controlsEnabled = false;
+            craft.enabled = false;
+            body.isKinematic = true;
+            body.interpolation = RigidbodyInterpolation.None; // it's placed by hand; smoothing would fight that
+            Place(pose);
+        }
+
+        /// <summary>Hand a parked ship back to the physics and the player (once the countdown's done).</summary>
+        void Release()
+        {
+            body.isKinematic = false;
+            body.interpolation = RigidbodyInterpolation.Interpolate;
+            body.linearVelocity = Vector3.zero;
+            body.angularVelocity = Vector3.zero;
+            craft.enabled = true;
+        }
+
+        void Place(Pose pose)
+        {
+            craft.transform.SetPositionAndRotation(pose.position, pose.rotation);
+            body.position = pose.position;
+            body.rotation = pose.rotation;
+        }
+
+        /// <summary>MAIN MENU (in-game menu or results): wipe, leave the planet, and come home.</summary>
+        void GoHomeFromPlay()
+        {
+            if (state != State.Playing && state != State.Results) return;
+            StartCoroutine(ReturnHome());
+        }
+
+        IEnumerator ReturnHome()
+        {
+            state = State.Travelling;
+            holding = false;
+            craft.controlsEnabled = false;
+            input.Clear();
+            yield return wipe.Cover("HOME", "BACK TO THE BUNKER");
+            hud.Results.Hide();
+            TearDownMode();
+            yield return UnloadMap();
+            GoHome();
+            yield return wipe.Reveal();
+        }
+
+        // --- Travelling ----------------------------------------------------------------------------
+
+        /// <summary>TRAIN or a match: launch out of the bay, wipe to the planet's card while it loads, then arrive.</summary>
+        IEnumerator Travel(MatchSetup chosen)
+        {
+            if (state != State.Home) yield break;
+            state = State.Travelling;
+            menu.Lock();
+            menu.Show(false);
+
+            // Launch: the ship lifts off and rockets out of the bay; the camera turns a little to watch it go.
+            Quaternion homeView = cam.transform.rotation;
+            for (float t = 0f; t < bunker.LaunchDuration; t += Time.deltaTime)
+            {
+                var pose = bunker.LaunchPose(t);
+                Place(pose);
+                var watch = Quaternion.LookRotation(pose.position - cam.transform.position);
+                cam.transform.rotation = Quaternion.Slerp(homeView, watch, 0.35f * Mathf.SmoothStep(0f, 1f, t / 1.2f));
+                yield return null;
+            }
+
+            // Travel: the title card covers the screen while the planet loads.
+            yield return wipe.Cover(Maps.Label(chosen.map), chosen.Title);
+            float coveredAt = Time.unscaledTime;
+            yield return LoadMap(chosen.map);
+            if (!map) yield break;
+            SetUpMode(chosen);
+            HoldBots(true);
+            while (Time.unscaledTime - coveredAt < leastCardSeconds) yield return null;
+
+            yield return Arrive();
+        }
+
+        /// <summary>
+        /// Arrival: the wipe opens on the planet, the camera waiting behind your start spot, and your ship flies in
+        /// from far off (top right) on a curve that swings past the camera and settles on the spot. Then the countdown.
+        /// </summary>
+        IEnumerator Arrive()
+        {
+            Pose spawn = YourSpawn;
+
+            // Where the camera will sit once play starts: put the ship there for a moment and let the camera settle on it.
+            Place(spawn);
+            follow.enabled = true;
+            follow.Snap();
+            follow.enabled = false;
+            Vector3 eye = cam.transform.position;
+            Vector3 lookAt = eye + cam.transform.forward * 100f;
+
+            Vector3 forward = spawn.rotation * Vector3.forward, right = spawn.rotation * Vector3.right, up = Vector3.up;
+            Vector3 from = spawn.position + forward * 700f + up * 260f + right * 240f;
+            Vector3 swing = spawn.position - forward * 10f - right * 60f + up * 25f;
+            Place(new Pose(from, Quaternion.LookRotation(swing - from)));
+
+            StartCoroutine(wipe.Reveal());
+            for (float t = 0f; t < arrivalSeconds; t += Time.deltaTime)
+            {
+                float x = t / arrivalSeconds;
+                float f = 1f - (1f - x) * (1f - x) * (1f - x); // fast in, settling at the end
+                Vector3 at = Bezier(from, swing, spawn.position, f);
+                Vector3 ahead = Bezier(from, swing, spawn.position, Mathf.Min(1f, f + 0.02f)) - at;
+                var heading = ahead.sqrMagnitude > 1e-4f ? Quaternion.LookRotation(ahead) : spawn.rotation;
+                Place(new Pose(at, Quaternion.Slerp(heading, spawn.rotation, Mathf.SmoothStep(0f, 1f, (x - 0.6f) / 0.4f))));
+                // The camera stays put and watches the ship come in, ending on the usual view.
+                cam.transform.rotation = Quaternion.LookRotation(Vector3.Lerp(at, lookAt, Mathf.SmoothStep(0f, 1f, x)) - eye);
+                yield return null;
+            }
+            BeginPlay();
+        }
+
+        static Vector3 Bezier(Vector3 a, Vector3 b, Vector3 c, float t) => (1f - t) * (1f - t) * a + 2f * (1f - t) * t * b + t * t * c;
+
+        /// <summary>
+        /// Count down with the ship held perfectly still on its spot (so it doesn't bob, and the camera holds steady),
+        /// then hand it to the player on GO. A race counts down itself.
+        /// </summary>
+        void BeginPlay()
+        {
+            Park(YourSpawn);
+            input.Clear(); // drop presses made in the menu
+            follow.enabled = true;
+            follow.Snap();
+            hud.Show(true);
+            state = State.Playing;
+            if (race) return; // the race's own 3-2-1, which starts now (see Race.waitFor)
+            StartCoroutine(Countdown());
+        }
+
+        IEnumerator Countdown()
+        {
+            holding = true;
+            HoldBots(true);
+            for (int n = countdown; n > 0; n--)
+            {
+                hud.ShowBigText(n.ToString());
+                yield return new WaitForSeconds(1f);
+            }
+            hud.ShowBigText("GO!");
+            holding = false;
+            HoldBots(false);
+            yield return new WaitForSeconds(0.6f);
+            hud.ShowBigText("");
+        }
+
+        /// <summary>Keep the bots still (while travelling and counting down), or let them go. A race handles its own.</summary>
+        void HoldBots(bool hold)
+        {
+            if (race) return;
+            foreach (var bot in FindObjectsByType<BotPilot>(FindObjectsSortMode.None)) bot.enabled = !hold;
+        }
+
+        // --- Modes and maps ------------------------------------------------------------------------
 
         /// <summary>
         /// Set up what this mode needs on the loaded map: bots and any flags in Training,
@@ -161,7 +342,7 @@ namespace SpaceCowboy
             {
                 race = Race.Create(chosen, map, craft, hud);
                 race.Ended += ShowResults;
-                race.waitFor = () => !follow.Settled;
+                race.waitFor = () => state != State.Playing; // its 3-2-1 starts once you've arrived
             }
             else if (chosen.mode != GameMode.Training)
             {
@@ -181,17 +362,7 @@ namespace SpaceCowboy
             match = null;
             race = null;
             hud.HideMatch();
-        }
-
-        /// <summary>Training or a match was chosen on the menu: load its map if needed, set it up, then fly in.</summary>
-        IEnumerator Begin(MatchSetup chosen)
-        {
-            if (state != State.Menu || loading) yield break;
-            menu.Lock();
-            yield return LoadMap(chosen.map);
-            SetUpMode(chosen);
-            GoToSpawn();
-            LeaveMenu();
+            hud.ShowBigText("");
         }
 
         void ShowResults(string heading, ResultsPanel.Table results)
@@ -199,7 +370,7 @@ namespace SpaceCowboy
             state = State.Results;
             craft.controlsEnabled = false;
             if (flagGame) flagGame.enabled = false;
-            if (hud.Controls.IsOpen) hud.Controls.Close();
+            pause.FlyOut();
             hud.SetMarkers(null, Color.white);
             hud.Results.Show(heading, setup.Title + " · " + Maps.Label(mapScene), results);
         }
@@ -211,15 +382,12 @@ namespace SpaceCowboy
             hud.Results.Hide();
             SetUpMode(setup);
             GoToSpawn();
-            follow.Snap();
-            craft.controlsEnabled = true;
-            input.Clear();
-            state = State.Playing;
+            BeginPlay();
         }
 
         /// <summary>
-        /// Make this map the one you're in: unload the old map's scene and load the new one on top of this scene.
-        /// Training bots are set up again for the new place. Does nothing if it's already loaded.
+        /// Make this map the one you're on: unload the old map's scene and load the new one on top of this scene.
+        /// Does nothing if it's already loaded.
         /// </summary>
         IEnumerator LoadMap(string sceneName)
         {
@@ -228,16 +396,13 @@ namespace SpaceCowboy
             {
                 Debug.LogError($"There's no map called \"{sceneName}\" in {Maps.Folder} (or it isn't in the build list: " +
                                "Space Cowboy ▸ Maps ▸ Update Build List).", this);
-                if (map) yield break;
                 var maps = Maps.All();
                 if (maps.Count == 0) yield break;
                 sceneName = maps[0];
             }
 
-            loading = true;
             TearDownMode();
-            if (!string.IsNullOrEmpty(mapScene) && SceneManager.GetSceneByName(mapScene).isLoaded)
-                yield return SceneManager.UnloadSceneAsync(mapScene);
+            yield return UnloadMap();
             yield return SceneManager.LoadSceneAsync(sceneName, LoadSceneMode.Additive);
 
             mapScene = sceneName;
@@ -251,9 +416,25 @@ namespace SpaceCowboy
                 SceneManager.MoveGameObjectToScene(holder, SceneManager.GetSceneByName(sceneName));
                 map = holder.AddComponent<ArenaMap>();
             }
-            if (timeOfDay) timeOfDay.UseField(map.transform);
-            loading = false;
+            if (timeOfDay)
+            {
+                timeOfDay.AlwaysDay = false;
+                timeOfDay.Indoors = map.indoors;
+                timeOfDay.UseField(map.transform);
+                timeOfDay.GetComponent<Atmosphere>().UseMap(map);
+            }
         }
+
+        /// <summary>Leave the planet you're on (if any).</summary>
+        IEnumerator UnloadMap()
+        {
+            if (!string.IsNullOrEmpty(mapScene) && SceneManager.GetSceneByName(mapScene).isLoaded)
+                yield return SceneManager.UnloadSceneAsync(mapScene);
+            map = null;
+            mapScene = null;
+        }
+
+        // --- Playing -------------------------------------------------------------------------------
 
         void Update()
         {
@@ -264,18 +445,16 @@ namespace SpaceCowboy
             }
             if (state != State.Playing) return;
 
-            // The settings open over the game without pausing it. The ship coasts while they're up.
-            var controls = hud.Controls;
+            // The floating in-game menu comes up over the game without pausing it. The ship coasts while it's up.
             bool wrecked = destruction && destruction.Wrecked;
-            craft.controlsEnabled = !controls.IsOpen && !wrecked && !(race && race.Holding); // still during a race's countdown
-            if (controls.IsOpen)
+            bool blownUp = wrecked && !destruction.Returning; // once the hologram starts drawing in, you fly
+            bool counting = holding || (race && race.Holding);
+            if (!counting && body.isKinematic) Release(); // GO!
+            craft.controlsEnabled = !pause.IsUp && !blownUp && !counting;
+            if (pause.IsUp) return; // it reads its own input
+            if (MenuPressed())
             {
-                controls.Tick();
-                return;
-            }
-            if (SettingsPressed())
-            {
-                hud.OpenControls();
+                pause.FlyIn();
                 return;
             }
 
@@ -296,120 +475,16 @@ namespace SpaceCowboy
 
         void LateUpdate()
         {
-            if (state == State.Playing || state == State.Results || !map) return;
-            menuTime += Time.deltaTime;
-
-            // Circle the map, looking at its middle (or wherever the map says, as far out as it says).
-            float angle = menuTime * orbitSpeed;
-            Vector3 centre = map.menuFocus ? map.menuFocus.position : map.Centre;
-            float radius = map.menuOrbitRadius > 0f ? map.menuOrbitRadius : orbitRadius;
-            float height = map.menuOrbitHeight > 0f ? map.menuOrbitHeight : orbitHeight;
-            cam.transform.position = centre + new Vector3(Mathf.Sin(angle) * radius, height, Mathf.Cos(angle) * radius);
-            cam.transform.LookAt(centre + Vector3.up * 6f);
-            PlaceScreen();
-
-            if (state != State.Leaving) return;
-            leavingTime += Time.deltaTime;
-            if (leavingTime >= flyAwaySeconds) StartPlaying(fromMenu: true);
-        }
-
-        /// <summary>A map was chosen for Training on the menu: the screen flies away, then Training starts.</summary>
-        void LeaveMenu()
-        {
-            if (state != State.Menu) return;
-            menu.Lock();
-            state = State.Leaving;
-            leavingTime = 0f;
-        }
-
-        /// <summary>
-        /// MAIN MENU (from the settings, or the results): back to the training area, where the floating screen
-        /// comes back and the ship waits at its start spot.
-        /// </summary>
-        void BackToMenu()
-        {
-            if (state != State.Playing && state != State.Results) return;
-            StartCoroutine(ReturnToMenu());
-        }
-
-        IEnumerator ReturnToMenu()
-        {
-            state = State.Menu;
-            TearDownMode();
-            hud.Show(false);
-            follow.enabled = false;
-            craft.controlsEnabled = false;
-            input.Clear();
-            menu.gameObject.SetActive(true);
-            menu.Lock();
-            yield return LoadMap(menuMap); // nothing to do if you were already in the training area
-            craft.ResetTo(map.PlayerStartPosition, map.PlayerStartRotation);
-            menu.Unlock();
-        }
-
-        /// <summary>Start playing (Training or a match): craft at its spawn.</summary>
-        void StartPlaying(bool fromMenu)
-        {
-            Vector3 menuPosition = cam.transform.position;
-            Quaternion menuRotation = cam.transform.rotation;
-            Vector3 menuLook = (map.menuFocus ? map.menuFocus.position : map.Centre) + Vector3.up * 6f;
-
-            state = State.Playing;
-            menu.gameObject.SetActive(false);
-            GoToSpawn();
-            craft.controlsEnabled = true;
-            input.Clear(); // drop presses made in the menu
-            follow.enabled = true;
-            follow.Snap();
-            if (fromMenu)
-            {
-                // Stay on the overhead shot this frame; the swoop down starts from there.
-                follow.GlideFrom(menuPosition, menuLook, glideSeconds);
-                cam.transform.SetPositionAndRotation(menuPosition, menuRotation);
-            }
-            hud.Show(true);
-        }
-
-        /// <summary>
-        /// Hold the floating screen in front of the camera, bobbing on its thrusters. Once a mode is
-        /// chosen it dips for a moment as its thrusters spool up, then launches straight up out of view, thrusters roaring.
-        /// </summary>
-        void PlaceScreen()
-        {
-            float t = menuTime;
-            // At distance d the view is 2·d·tan(fov/2) tall, so this distance makes the screen fill
-            // screenFill of the view, whether the window is wide or tall.
-            float halfFov = cam.fieldOfView * Mathf.Deg2Rad / 2f;
-            float fitHeight = StartMenu.ScreenSize.y / screenFill / (2f * Mathf.Tan(halfFov));
-            float fitWidth = StartMenu.ScreenSize.x / screenFill / (2f * Mathf.Tan(halfFov) * cam.aspect);
-            float distance = Mathf.Max(fitHeight, fitWidth);
-
-            // Lifted a little so the thrusters underneath stay in view too.
-            var offset = new Vector3(0f, 0.035f + Mathf.Sin(t * 1.6f) * 0.012f, distance);
-            var tilt = new Vector3(Mathf.Sin(t * 0.7f) * 0.015f, Mathf.Sin(t * 0.5f) * 0.02f, Mathf.Sin(t * 0.9f) * 0.02f) * Mathf.Rad2Deg;
-            float thrust = 1f; // hovering
-
-            if (state == State.Leaving)
-            {
-                float f = leavingTime / flyAwaySeconds;
-                // The first quarter: a small dip, like a drone loading its thrusters.
-                float dip = Mathf.Sin(Mathf.Clamp01(f / 0.25f) * Mathf.PI) * 0.035f;
-                // Then it launches: slow at first, then fast, straight up (never away from the camera).
-                float launch = Mathf.Clamp01((f - 0.2f) / 0.8f);
-                launch *= launch * launch;
-                offset += new Vector3(0.12f * launch, 1.3f * launch - dip, 0f);
-                tilt += new Vector3(-4f * launch, 0f, -6f * launch); // the top leans a touch toward the camera as it climbs
-                // The thrusters spool up during the dip, then roar as it launches.
-                thrust = 1f + 2f * Mathf.Clamp01(f / 0.25f) + 3f * launch;
-            }
-
-            menu.transform.position = cam.transform.TransformPoint(offset);
-            menu.transform.rotation = cam.transform.rotation * Quaternion.Euler(tilt);
-            menu.SetThrust(thrust);
+            if (state != State.Home) return;
+            // A slow drift of the home camera, so the bunker feels alive.
+            var view = bunker.HomeCamera(cam);
+            float t = Time.time;
+            cam.transform.SetPositionAndRotation(view.position + new Vector3(Mathf.Sin(t * 0.3f), Mathf.Sin(t * 0.23f) * 0.5f, 0f) * 0.12f,
+                view.rotation * Quaternion.Euler(Mathf.Sin(t * 0.17f) * 0.4f, Mathf.Sin(t * 0.21f) * 0.6f, 0f));
         }
 
         /// <summary>The Menu button on a controller (above the right stick), or Esc.</summary>
-        static bool SettingsPressed()
+        static bool MenuPressed()
         {
             var keys = Keyboard.current;
             var pad = Gamepad.current;
@@ -431,10 +506,10 @@ namespace SpaceCowboy
             };
         }
 
-        /// <summary>Cream body, red engines (the web game's fighterPartColor). Only while playing; the assets stay as they are.</summary>
+        /// <summary>Bold red hull, gunmetal engines. Only while playing; the assets stay as they are.</summary>
         void PaintFighter()
         {
-            var body = Palette.TechToon(Palette.Craft);
+            var hull = Palette.TechToon(Palette.Craft);
             var accent = Palette.TechToon(Palette.CraftAccent);
             var animator = craft.GetComponent<FighterAnimator>();
             foreach (var r in craft.GetComponentsInChildren<Renderer>(true))
@@ -442,7 +517,7 @@ namespace SpaceCowboy
                 bool engine = animator && ((animator.topEngine && r.transform.IsChildOf(animator.topEngine)) ||
                                            (animator.bottomEngine && r.transform.IsChildOf(animator.bottomEngine)));
                 var materials = r.sharedMaterials;
-                for (int i = 0; i < materials.Length; i++) materials[i] = engine ? accent : body;
+                for (int i = 0; i < materials.Length; i++) materials[i] = engine ? accent : hull;
                 r.sharedMaterials = materials;
             }
         }

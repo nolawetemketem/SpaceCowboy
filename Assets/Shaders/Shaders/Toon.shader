@@ -1,7 +1,7 @@
 // Toon shader Three flat light bands, and shadows that lean toward a color (Bebop purple/blue) instead of grey.
 // What changed from the web version:
 //   - uses the scene's main Directional Light
-//   - Cast shadows and fog work 
+//   - Cast shadows work, and the haze: dust that's thick near the ground and thins out with height
 //   - has DepthOnly / DepthNormals passes, for the ink outline pass 
 
 Shader "SpaceCowboy/Toon"
@@ -47,6 +47,29 @@ Shader "SpaceCowboy/Toon"
         // and how much the haze lifts the shadows (light scattered by heat and humidity fills them in).
         float _WorldMute;
         float _ShadowLift;
+
+        // The haze, also set by the Atmosphere: dust in the air that hangs low, thick near the ground and thinning
+        // out with height. Things fade into _HazeColor by how much dust lies between them and the camera, so
+        // the ground is hazy from anywhere, and up in the sky the air is clear.
+        half4 _HazeColor;
+        float _HazeDensity; // per world unit, at the ground
+        float _HazeHeight;  // how quickly it thins with height (world units)
+        float _HazeBase;    // the world height where it's thickest
+        float _HazeStart;   // nothing closer than this is hazed
+
+        half3 ApplyHaze(half3 color, float3 positionWS)
+        {
+            float3 ray = positionWS - _WorldSpaceCameraPos;
+            float travel = max(length(ray) - _HazeStart, 0.0);
+            float H = max(_HazeHeight, 1.0);
+            float eye = max(_WorldSpaceCameraPos.y - _HazeBase, 0.0) / H;
+            float there = max(positionWS.y - _HazeBase, 0.0) / H;
+            // The average thickness along the ray (exact for dust that thins exponentially with height).
+            float rise = there - eye;
+            float average = abs(rise) > 1e-3 ? (exp(-eye) - exp(-there)) / rise : exp(-eye);
+            float haze = 1.0 - exp(-_HazeDensity * travel * average);
+            return lerp(color, _HazeColor.rgb, haze);
+        }
         ENDHLSL
 
         Pass
@@ -59,7 +82,6 @@ Shader "SpaceCowboy/Toon"
             #pragma fragment frag
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
-            #pragma multi_compile_fog
             #pragma shader_feature_local _VERTEX_COLORS
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
@@ -78,7 +100,6 @@ Shader "SpaceCowboy/Toon"
                 float3 worldNormal : TEXCOORD0;   // surface direction, in world space, for N·L
                 float3 worldPosition : TEXCOORD1; // for shadows, and for noise that "sticks" to the world
                 float2 uv : TEXCOORD2;
-                float fogFactor : TEXCOORD3;
                 half3 color : TEXCOORD4;
             };
 
@@ -94,7 +115,6 @@ Shader "SpaceCowboy/Toon"
                 o.worldNormal = TransformObjectToWorldNormal(v.normalOS); // handles non-uniform scale too
                 o.uv = TRANSFORM_TEX(v.uv, _BaseMap);
                 o.positionCS = TransformWorldToHClip(o.worldPosition);
-                o.fogFactor = ComputeFogFactor(o.positionCS.z);
                 return o;
             }
 
@@ -137,7 +157,7 @@ Shader "SpaceCowboy/Toon"
 
                 half3 color = albedo * lerp(shadowTint, max(sunlight, shadowTint), band);
 
-                color = MixFog(color, i.fogFactor);
+                color = ApplyHaze(color, i.worldPosition);
                 return half4(color, 1.0);
             }
             ENDHLSL

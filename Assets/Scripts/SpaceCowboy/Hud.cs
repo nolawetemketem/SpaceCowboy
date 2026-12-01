@@ -20,8 +20,7 @@ namespace SpaceCowboy
     {
         GameObject root;
 
-        /// <summary>time is the scene's TimeOfDay, for the settings panel's GAME tab.</summary>
-        public static Hud Create(TimeOfDay time)
+        public static Hud Create()
         {
             var go = new GameObject("HUD");
             var canvas = go.AddComponent<Canvas>();
@@ -33,7 +32,6 @@ namespace SpaceCowboy
             scaler.matchWidthOrHeight = 0.5f;
             go.AddComponent<GraphicRaycaster>(); // so the mouse can use the settings panel
             var hud = go.AddComponent<Hud>();
-            hud.BuildControlsPanel(time); // while the overlay is still showing, so its text can be measured
             hud.Results = new ResultsPanel(hud.root.transform);
             hud.Show(false);
             return hud;
@@ -42,44 +40,6 @@ namespace SpaceCowboy
         void Awake()
         {
             root = UI.Rect("Overlay", transform, Vector2.zero, Vector2.one).gameObject;
-        }
-
-        /// <summary>MAIN MENU was chosen on the settings panel.</summary>
-        public event System.Action MainMenuChosen;
-
-        /// <summary>The controls and settings panel, opened during play. It starts closed.</summary>
-        public ControlsPanel Controls { get; private set; }
-
-        void BuildControlsPanel(TimeOfDay time)
-        {
-            // The same battered screen as the start menu: Ed's beige bezel around a black CRT,
-            // with scanlines and a vignette over the page.
-            var centre = new Vector2(0.5f, 0.5f);
-            var holder = UI.Rect("Settings Window", root.transform, centre, centre);
-            holder.sizeDelta = StartMenu.FramePixels;
-            holder.localScale = Vector3.one * 1.45f;
-            var bezel = holder.gameObject.AddComponent<RawImage>();
-            bezel.texture = StartMenu.FrameTexture();
-            bezel.color = new Color(0.8f, 0.78f, 0.74f); // a touch of shade, like the lit 3D screen on the menu
-
-            var screen = UI.Rect("Screen", holder, centre, centre);
-            screen.sizeDelta = StartMenu.MenuPixels;
-            screen.gameObject.AddComponent<Image>().color = Palette.Crt;
-            Controls = new ControlsPanel(screen, () => MainMenuChosen?.Invoke(), time);
-            StartMenu.AddScreenEffects(screen);
-            holder.gameObject.SetActive(false);
-            Controls.Closed += () => holder.gameObject.SetActive(false);
-            controlsWindow = holder;
-        }
-
-        RectTransform controlsWindow;
-
-        /// <summary>Open the settings over the game. The game keeps running behind them.</summary>
-        public void OpenControls()
-        {
-            controlsWindow.gameObject.SetActive(true);
-            controlsWindow.SetAsLastSibling();
-            Controls.Open();
         }
 
         public void Show(bool visible) => root.SetActive(visible);
@@ -266,6 +226,27 @@ namespace SpaceCowboy
         }
 
         /// <summary>The countdown before a race: 3, 2, 1, each swelling as it appears.</summary>
+        TextMeshProUGUI bigText, bigShadow;
+
+        /// <summary>Big words in the middle of the screen (the 3-2-1 before play, GO!). Empty hides them.</summary>
+        public void ShowBigText(string text)
+        {
+            if (!bigText)
+            {
+                bigShadow = UI.Text("Big Text Shadow", root.transform, "", 140f, Palette.Red);
+                bigText = UI.Text("Big Text", root.transform, "", 140f, Palette.Yellow);
+                foreach (var t in new[] { bigShadow, bigText })
+                {
+                    t.font = Fonts.Condensed;
+                    t.alignment = TextAlignmentOptions.Center;
+                    t.raycastTarget = false;
+                }
+                bigText.rectTransform.anchoredPosition = new Vector2(0f, 170f); // above the ship
+                bigShadow.rectTransform.anchoredPosition = new Vector2(5f, 165f);
+            }
+            bigText.text = bigShadow.text = text;
+        }
+
         public void ShowCountdown(int seconds)
         {
             SetScoreText($"<color=#{AmberHex}>{seconds}</color>");

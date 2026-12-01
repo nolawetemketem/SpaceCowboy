@@ -143,7 +143,8 @@ namespace SpaceCowboy
         /// <summary>Alive, in range, and not a ghost. (Walls don't hide ships: bots know where you are, like radar.)</summary>
         bool CanSee(Damageable enemy) =>
             enemy && enemy != health && enemy.Targetable
-            && (enemy.transform.position - transform.position).sqrMagnitude < sightRange * sightRange;
+            && (enemy.transform.position - transform.position).sqrMagnitude < sightRange * sightRange
+            && !Haze.Hides(transform.position, enemy.transform.position); // hiding in (or behind) a haze cloud
 
         /// <summary>How fast the target is going, worked out from where it was (works for any ship, kinematic or not).</summary>
         void TrackTarget(float dt)

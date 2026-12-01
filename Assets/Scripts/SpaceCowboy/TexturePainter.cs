@@ -218,7 +218,7 @@ namespace SpaceCowboy
         {
             float scale = size / 100f;
             System.Func<Vector2, Vector2> map = p => centre + (p - new Vector2(50f, 50f)) * scale;
-            painter.Fill(TexturePainter.Ellipse(map(new Vector2(50, 50)), Vector2.one * 42f * scale), Palette.Ball);
+            painter.Fill(TexturePainter.Ellipse(map(new Vector2(50, 50)), Vector2.one * 42f * scale), Palette.Yellow);
             painter.Stroke(TexturePainter.Ellipse(map(new Vector2(50, 50)), Vector2.one * 42f * scale), 5f * scale, Ink);
             DrawFace(painter, map, scale);
         }

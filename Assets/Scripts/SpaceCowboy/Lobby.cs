@@ -5,8 +5,8 @@ using UnityEngine;
 namespace SpaceCowboy
 {
     /// <summary>
-    /// The lobby before a match: every pilot votes for one of a few maps, and you pick your fighter.
-    /// The match starts when you're ready and everyone has voted, or when the countdown runs out.
+    /// The lobby before a match: every pilot votes for one of a few maps. Being here means you've asked for a game,
+    /// so your vote is your "ready": the match starts once everyone has voted, or when the countdown runs out.
     /// The most votes wins; a tie is settled by chance. Nobody voting at all picks one by chance too.
     ///
     /// For now the other pilots are the dummies, who vote on their own after a moment.
@@ -23,14 +23,13 @@ namespace SpaceCowboy
         readonly int[] votes;
         readonly float[] votesAt;
         public float SecondsLeft { get; private set; } = Countdown;
-        public bool Ready { get; private set; }
         public int YourVote => votes[0];
         public int Seats => votes.Length;
         public int Voted => votes.Count(v => v >= 0);
         public bool AllVoted => Voted == votes.Length;
 
         /// <summary>
-        /// The maps that can host this mode: every map but the training area (capture the flag needs flags;
+        /// The maps that can host this mode: every map but the simulator (capture the flag needs flags;
         /// a race lays its own course on any map).
         /// </summary>
         public static List<string> MapsFor(GameMode mode, string trainingMap)
@@ -54,8 +53,6 @@ namespace SpaceCowboy
 
         public void Vote(int map) => votes[0] = map;
 
-        public void SetReady() => Ready = true;
-
         /// <summary>Count down and let the dummies vote. True once it's time to start.</summary>
         public bool Tick(float dt)
         {
@@ -63,7 +60,7 @@ namespace SpaceCowboy
             float waited = Countdown - SecondsLeft;
             for (int seat = 1; seat < votes.Length; seat++)
                 if (votes[seat] < 0 && waited >= votesAt[seat]) votes[seat] = Random.Range(0, maps.Count);
-            return maps.Count > 0 && (SecondsLeft <= 0f || (Ready && AllVoted));
+            return maps.Count > 0 && (SecondsLeft <= 0f || AllVoted);
         }
 
         /// <summary>The map with the most votes (ties settled by chance).</summary>

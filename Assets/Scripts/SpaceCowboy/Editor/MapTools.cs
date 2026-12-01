@@ -11,16 +11,14 @@ namespace SpaceCowboy.EditorTools
     /// <summary>
     /// Space Cowboy ▸ Maps in the menu bar:
     ///   New Map…                         a new map scene in Assets/Maps, with a ground, an ArenaMap and its markers.
-    ///   Move Desert Arena Into Its Own Map   one time: moves the desert, the terrain and the Training field out of
-    ///                                    the game scene into Assets/Maps/Desert Training.unity, unchanged.
+    ///   Make Simulator Map               the white-box training map (Assets/Maps/Simulator.unity).
+    ///   Make Capture-the-Flag Maps       Sky Island, Underground City and The Sewer.
     ///   Update Build List                puts the game scene first and every map after it (also done automatically).
     /// Maps only load if they're in the build list, so any scene saved in Assets/Maps is added to it by itself.
     /// </summary>
     public static class MapTools
     {
         const string GameScenePath = "Assets/Scenes/" + Maps.GameScene + ".unity";
-        const string DesertMapName = "Desert Training";
-        static readonly string[] DesertMapObjects = { "Terrain", "Training Arena", "Desert Terrain" };
 
         [MenuItem("Space Cowboy/Maps/New Map…", priority = 1)]
         static void NewMap()
@@ -81,6 +79,36 @@ namespace SpaceCowboy.EditorTools
             marker.localPosition = position;
             marker.localRotation = Quaternion.Euler(0f, facing, 0f);
             return marker;
+        }
+
+        // --- The training simulator -----------------------------------------------------------------
+
+        /// <summary>The white-box training map (Assets/Maps/Simulator.unity): a SimulatorRoom, training bots, no haze clouds.</summary>
+        [MenuItem("Space Cowboy/Maps/Make Simulator Map", priority = 4)]
+        static void MakeSimulatorMap()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            var wasOpen = EditorSceneManager.GetSceneManagerSetup();
+            string path = Maps.Folder + "Simulator.unity";
+            Directory.CreateDirectory(Maps.Folder);
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var room = new GameObject("Simulator Room").AddComponent<SimulatorRoom>();
+            room.transform.position = new Vector3(0f, room.size.y / 2f, 0f);
+            var arena = new GameObject("Arena");
+            arena.transform.position = room.transform.position;
+            var map = arena.AddComponent<ArenaMap>();
+            map.trainingBots = true;
+            map.hazy = false;
+            map.indoors = true;
+            map.playAreaSize = room.size - new Vector3(80f, 40f, 80f); // just inside the walls
+            float floor = -room.size.y / 2f;
+            map.playerStart = Marker("Player Start", arena.transform, new Vector3(0f, floor + 40f, -room.size.z * 0.4f), 0f);
+            map.teamASpawns = new[] { -40f, 0f, 40f }.Select((x, i) => Marker($"Team A Spawn {i + 1}", arena.transform, new Vector3(x, floor + 60f, -room.size.z * 0.4f), 0f)).ToArray();
+            map.teamBSpawns = new[] { -40f, 0f, 40f }.Select((x, i) => Marker($"Team B Spawn {i + 1}", arena.transform, new Vector3(x, floor + 60f, room.size.z * 0.4f), 180f)).ToArray();
+            EditorSceneManager.SaveScene(scene, path);
+            if (wasOpen.Length > 0) EditorSceneManager.RestoreSceneManagerSetup(wasOpen);
+            UpdateBuildList();
+            Debug.Log($"Made the simulator: {path}.");
         }
 
         // --- Capture the flag starter maps --------------------------------------------------------
@@ -179,7 +207,6 @@ namespace SpaceCowboy.EditorTools
             map.transform.position = new Vector3(0f, -floorDepth, 0f);
             map.playAreaSize = new Vector3(2500f, 2500f, 2500f);
             Teams(map, flagZ: 950f, flagY: 180f, spawnZ: 1080f, spawnY: 200f);
-            map.menuOrbitHeight = 450f; // above the rooftops
         }
 
         /// <summary>Inside a giant hollow donut: the bases face each other across the ring, two ways round.</summary>
@@ -204,55 +231,7 @@ namespace SpaceCowboy.EditorTools
             map.teamASpawns = new[] { At("Team A Spawn 1", -25f), At("Team A Spawn 2", -30f), At("Team A Spawn 3", -35f) };
             map.teamBSpawns = new[] { At("Team B Spawn 1", 155f), At("Team B Spawn 2", 150f), At("Team B Spawn 3", 145f) };
             // The menu's camera circles inside the tube, around the amber base.
-            map.menuFocus = map.flagA;
-            map.menuOrbitRadius = 90f;
-            map.menuOrbitHeight = 15f;
             map.playAreaSize = new Vector3(2400f, 500f, 2400f);
-        }
-
-        [MenuItem("Space Cowboy/Maps/Move Desert Arena Into Its Own Map", priority = 20)]
-        static void MoveDesertArena()
-        {
-            string mapPath = Maps.Folder + DesertMapName + ".unity";
-            if (File.Exists(mapPath))
-            {
-                Debug.LogWarning($"{mapPath} already exists, so the desert arena has already been moved. Nothing changed.");
-                return;
-            }
-
-            for (int i = 0; i < SceneManager.sceneCount; i++)
-                if (SceneManager.GetSceneAt(i).isDirty)
-                {
-                    Debug.LogWarning($"Save or discard the changes in {SceneManager.GetSceneAt(i).name} first. Nothing changed.");
-                    return;
-                }
-
-            var game = EditorSceneManager.OpenScene(GameScenePath, OpenSceneMode.Single);
-            var roots = game.GetRootGameObjects().Where(go => DesertMapObjects.Contains(go.name)).ToList();
-            if (roots.Count == 0)
-            {
-                Debug.LogWarning("Couldn't find the desert arena in the game scene. Nothing changed.");
-                return;
-            }
-
-            // Anything in the game scene that points at these would lose the link once they're in another
-            // scene. The game finds the map by itself now, so clear those links first.
-            foreach (var time in Object.FindObjectsByType<TimeOfDay>(FindObjectsSortMode.None)) time.field = null;
-
-            string moved = string.Join(", ", roots.Select(r => r.name));
-            Directory.CreateDirectory(Maps.Folder);
-            var map = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
-            foreach (var root in roots) SceneManager.MoveGameObjectToScene(root, map);
-
-            var field = roots.FirstOrDefault(go => go.name == "Training Arena");
-            if (field && !field.GetComponent<ArenaMap>()) field.AddComponent<ArenaMap>();
-
-            EditorSceneManager.SaveScene(map, mapPath);
-            EditorSceneManager.MarkSceneDirty(game);
-            EditorSceneManager.SaveScene(game);
-            EditorSceneManager.CloseScene(map, true);
-            UpdateBuildList();
-            Debug.Log($"Moved {moved} into {mapPath}. The game scene loads it when you play.");
         }
 
         [MenuItem("Space Cowboy/Maps/Update Build List", priority = 40)]

@@ -1,6 +1,6 @@
 // Sky:
 //  - A three-color gradient: horizon, then mid, then top. Use it as a Skybox material (Window > Rendering > Lighting > Environment > Skybox Material).
-//  - Defaults are the daytime colors; night is top #2c2236, mid #594863, horizon #6b4a5e.
+//  - The game paints it from Palette.DaySky / NightSky. The haze isn't in the sky: it's in the world (Toon.shader).
 //  - The sun (or moon, at night): wherever the scene's main light comes from, a bright disc with a soft glow
 //    around it, in the light's color. It's brighter than white, so the bloom spreads it into glare.
 //    The game's Atmosphere sets how big the glow is (_SunGlow) and how big the disc is (_SunSize).

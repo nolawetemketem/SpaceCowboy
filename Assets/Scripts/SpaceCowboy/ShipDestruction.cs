@@ -10,6 +10,7 @@ namespace SpaceCowboy
     ///   2. WreckGone: whoever owns the ship moves it to its respawn spot and calls Materialize.
     ///   3. An LED wireframe of the ship traces itself along the model's edges, corner to corner,
     ///      a faint glow fills in the surface, and the real ship takes over as the grid fades.
+    ///      The ship can fly again from the moment this starts; it just can't be hurt until it's solid.
     ///   4. Materialized: the ship has full health and can be hit again.
     /// </summary>
     [RequireComponent(typeof(Damageable))]
@@ -33,7 +34,7 @@ namespace SpaceCowboy
 
         [Header("Coming back")]
         [Tooltip("How long the whole return takes, from the first line of the grid to the solid ship.")]
-        public float materializeSeconds = 2.6f;
+        public float materializeSeconds = 1.4f;
         [Tooltip("How much of that time the grid spends drawing itself.")]
         [Range(0.2f, 0.8f)] public float traceShare = 0.55f;
         [Tooltip("How thick the grid's lines are, as a share of the ship's size.")]
@@ -57,6 +58,10 @@ namespace SpaceCowboy
         /// <summary>True from the explosion until the ship is solid again.</summary>
         public bool Wrecked { get; private set; }
 
+        /// <summary>True while the hologram is drawing itself back in. The ship can already fly (and bump into
+        /// things), but it can't be hurt until it's solid.</summary>
+        public bool Returning => projecting;
+
         readonly List<Renderer> parts = new();
         readonly Dictionary<Renderer, int> pieceCounts = new();
         Damageable health;
@@ -71,10 +76,8 @@ namespace SpaceCowboy
         bool burst;
         Material[][] solidMaterials;
         Material[][] projectionMaterials;
-        Transform scanPlate;
-        Material scanPlateMaterial;
         bool projecting, showingSolid = true;
-        float projected, moteTimer;
+        float projected;
 
         /// <summary>Call once, after the ship's model and colliders are in place. The model is the object holding the ship's visible parts.</summary>
         public void Setup(Transform model)
@@ -173,8 +176,10 @@ namespace SpaceCowboy
             }
             ShowSolid(false);
             SetVisible(true);
+            // Fly free while it plays: no waiting on the animation. Health stays at zero until it's solid, so nothing can hit it.
+            SetCollidersOn(true);
+            Hold(false);
 
-            // scanPlate.gameObject.SetActive(true);
             projected = 0f;
             projecting = true;
         }
@@ -187,14 +192,6 @@ namespace SpaceCowboy
             // The grid starts from the middle of the ship's underside.
             Vector3 start = modelBounds.center - Vector3.up * modelBounds.extents.y;
             wires = ShipWireframe.Build(transform, parts, start, modelBounds.size.magnitude * lineThickness, wireMaterial);
-            Color glow = hologramColor;
-            glow.a = 0.2f;
-            // scanPlateMaterial = Palette.Unlit(glow);
-            // var plate = Palette.Shape(PrimitiveType.Cube, "Scan Plate", transform, Vector3.zero,
-            //     new Vector3(modelBounds.size.x * 1.1f, 0.08f, modelBounds.size.z * 1.1f), scanPlateMaterial);
-            // plate.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            // scanPlate = plate.transform;
-            // scanPlate.gameObject.SetActive(false);
         }
 
         void Update()
@@ -294,7 +291,6 @@ namespace SpaceCowboy
         {
             if (projection) Destroy(projection);
             if (wireMaterial) Destroy(wireMaterial);
-            // if (scanPlateMaterial) Destroy(scanPlateMaterial);
         }
     }
 }

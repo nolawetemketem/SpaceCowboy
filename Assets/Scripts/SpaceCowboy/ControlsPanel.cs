@@ -9,12 +9,12 @@ using UnityEngine.UI;
 namespace SpaceCowboy
 {
     /// <summary>
-    /// The player's settings, on two tabs so each fits on one screen: SENSITIVITY (how fast the ship
-    /// responds) and CONTROLS (which input does which mechanic). The start menu and the in-game overlay
-    /// each build one. Works with the mouse, the keyboard and a gamepad: Tab, LB or RB switch tabs.
+    /// How your ship handles, on two tabs so each fits on one screen: SENSITIVITY (how fast the ship responds)
+    /// and CONTROLS (which input does which mechanic). The menu opens it from CUSTOM in the bunker, and from
+    /// SENSITIVITY & CONTROLS on the in-game floating screen. Works with the mouse, the keyboard and a gamepad: Tab, LB or RB switch tabs.
     /// Choosing a mechanic asks for its new input, then asks the player to confirm it.
     /// Whoever owns it calls Tick every frame while it's open, so a press only ever reaches one screen.
-    /// Laid out at 540 × 351, the size of the start menu's screen.
+    /// Laid out at 540 × 351, the size of the menu's screen.
     /// </summary>
     public class ControlsPanel
     {
@@ -25,13 +25,12 @@ namespace SpaceCowboy
         const float SliderRow = 32f, MappingRow = 14.6f, ButtonY = 301f, ButtonHeight = 18f;
         const float FirstRepeatSeconds = 0.3f, RepeatSeconds = 0.06f;
 
-        const int Sensitivity = 0, Controls = 1, GameTab = 2, OnEveryTab = -1;
-        static readonly string[] TabNames = { "SENSITIVITY", "CONTROLS", "GAME" };
+        const int Sensitivity = 0, Controls = 1, OnEveryTab = -1;
+        static readonly string[] TabNames = { "SENSITIVITY", "CONTROLS" };
         static readonly string[] TabHints =
         {
             "↑↓ SELECT · LEFT / RIGHT ADJUST · TAB / LB / RB TABS · ESC / Ⓑ BACK",
             "↑↓ SELECT · ENTER / Ⓐ CHANGE · TAB / LB / RB TABS · ESC / Ⓑ BACK",
-            "↑↓ SELECT · LEFT / RIGHT CHANGE · TAB / LB / RB TABS · ESC / Ⓑ BACK",
         };
 
         class Row
@@ -41,8 +40,6 @@ namespace SpaceCowboy
             public GameSettings.Setting setting; // sliders only
             public ControlBindings.Mechanic mechanic; // mapping rows only
             public Action chosen;
-            public Action<int> cycle;          // option rows: step through the choices (-1 or 1)
-            public Func<string> currentChoice; // option rows: the choice to show
             public EventTrigger events;
             public int tab = OnEveryTab;
             public bool isTabBar;
@@ -53,9 +50,9 @@ namespace SpaceCowboy
         public bool IsOpen { get; private set; }
 
         readonly RectTransform page;
-        readonly RectTransform[] tabPages = new RectTransform[3];
-        readonly TextMeshProUGUI[] tabLabels = new TextMeshProUGUI[3];
-        readonly Image[] tabUnderlines = new Image[3];
+        readonly RectTransform[] tabPages = new RectTransform[2];
+        readonly TextMeshProUGUI[] tabLabels = new TextMeshProUGUI[2];
+        readonly Image[] tabUnderlines = new Image[2];
         readonly List<Row> rows = new();
         readonly List<Row> visible = new(); // the tab bar, the current tab's rows, then the buttons
         TextMeshProUGUI hint;
@@ -64,7 +61,7 @@ namespace SpaceCowboy
         int heldDirection;
         float repeatTimer;
 
-        // Like the start menu: amber text glows, except on the selected row, which is dark on amber.
+        // Like the menu: amber text glows, except on the selected row, which is dark on amber.
         readonly Material glow = Fonts.Glow(Fonts.Mono, new Color(1f, 0.54f, 0.12f, 0.55f), 0.35f);
         readonly Material plain = Fonts.Mono.material;
         readonly Material tabGlow = Fonts.Glow(Fonts.Condensed, new Color(0.97f, 0.84f, 0.11f, 0.35f), 0.5f);
@@ -76,15 +73,10 @@ namespace SpaceCowboy
         ControlBindings.PressedInput newInput;
         bool hasNewInput;
 
-        readonly Action mainMenu;
-        readonly TimeOfDay time;
+        const string Heading = "CUSTOM";
 
-        /// <summary>Give mainMenu to add a MAIN MENU button (in Training); leave it out on the start menu itself.
-        /// time is the scene's TimeOfDay, for the GAME tab's Time of Day option.</summary>
-        public ControlsPanel(RectTransform parent, Action mainMenu = null, TimeOfDay time = null)
+        public ControlsPanel(RectTransform parent)
         {
-            this.mainMenu = mainMenu;
-            this.time = time;
             page = UI.Rect("Settings", parent, Vector2.zero, Vector2.one);
             BuildPage();
             BuildRebindBox();
@@ -187,14 +179,7 @@ namespace SpaceCowboy
                     SwitchTab(direction);
                     return;
                 }
-                if (visible[selected].cycle != null)
-                {
-                    visible[selected].cycle(direction);
-                    Show(visible[selected]);
-                    return;
-                }
             }
-            if (visible[selected].cycle != null) return; // options step once per press
             var setting = visible[selected].setting;
             if (setting == null) return;
             setting.Value += GameSettings.Setting.Step * direction;
@@ -234,7 +219,6 @@ namespace SpaceCowboy
                     row.keys.color = on ? Palette.Crt : Palette.TealGlow;
                     row.controller.color = on ? Palette.Crt : Palette.TealGlow;
                 }
-                if (row.currentChoice != null) row.value.color = on ? Palette.Crt : Palette.TealGlow;
                 if (row.setting == null) continue;
                 row.value.color = on ? Palette.Crt : Palette.TealGlow;
                 row.track.color = on ? new Color(0f, 0f, 0f, 0.45f) : new Color(1f, 0.54f, 0.12f, 0.18f);
@@ -273,7 +257,6 @@ namespace SpaceCowboy
                 row.keys.text = row.mechanic.KeyName;
                 row.controller.text = row.mechanic.ControllerName;
             }
-            if (row.currentChoice != null) row.value.text = $"‹ {row.currentChoice()} ›";
         }
 
         // --- Choosing a new input -----------------------------------------------------------------
@@ -340,9 +323,9 @@ namespace SpaceCowboy
 
         void BuildPage()
         {
-            StartMenu.Line(page, "Heading Shadow", "SETTINGS", Fonts.Condensed, 26f, Palette.Red, PadX + 2f, 12f + 2f, 30f);
-            var heading = StartMenu.Line(page, "Heading", "SETTINGS", Fonts.Condensed, 26f, Palette.Yellow, PadX, 12f, 30f);
-            heading.fontSharedMaterial = Fonts.Glow(Fonts.Condensed, new Color(0.97f, 0.84f, 0.11f, 0.35f), 0.6f);
+            StartMenu.Line(page, "Heading Shadow", Heading, Fonts.Condensed, 26f, Palette.Red, PadX + 2f, 12f + 2f, 30f);
+            var title = StartMenu.Line(page, "Heading", Heading, Fonts.Condensed, 26f, Palette.Yellow, PadX, 12f, 30f);
+            title.fontSharedMaterial = Fonts.Glow(Fonts.Condensed, new Color(0.97f, 0.84f, 0.11f, 0.35f), 0.6f);
 
             BuildTabBar();
             for (int i = 0; i < tabPages.Length; i++)
@@ -369,28 +352,14 @@ namespace SpaceCowboy
                 y += MappingRow;
             }
 
-            // GAME: options for the game itself.
-            y = TabsBottom + 14f;
-            if (time)
-                AddOption("TIME OF DAY", y,
-                    by => time.Choose((TimeOfDaySetting)(((int)time.setting + by + 3) % 3)),
-                    () => TimeOfDay.Name(time.setting));
-
             // On every tab, along the bottom.
             AddButton("RESET TAB TO DEFAULTS", PadX - 6f, ButtonY, 230f, ButtonHeight, () =>
             {
                 if (tab == Sensitivity) GameSettings.ResetAll();
-                else if (tab == Controls) ControlBindings.ResetAll();
-                else if (time) time.Choose(time.Default);
+                else ControlBindings.ResetAll();
                 Refresh();
             });
             AddButton("BACK", PadX + 236f, ButtonY, 110f, ButtonHeight, Close);
-            if (mainMenu != null)
-                AddButton("MAIN MENU", PadX + 352f, ButtonY, 120f, ButtonHeight, () =>
-                {
-                    Close();
-                    mainMenu();
-                });
 
             hint = StartMenu.Line(page, "Hint", "", Fonts.MonoRegular, 11f, Palette.AmberDim, PadX, ButtonY + ButtonHeight + 6f, 16f);
             ShowTab(Sensitivity);
@@ -478,24 +447,6 @@ namespace SpaceCowboy
             UI.On(events, EventTriggerType.PointerEnter, _ => SelectRow(row));
             UI.On(events, EventTriggerType.PointerDown, SetFromPointer);
             UI.On(events, EventTriggerType.Drag, SetFromPointer);
-        }
-
-        /// <summary>A row with a few choices to step through with left and right, like Time of Day.</summary>
-        void AddOption(string label, float y, Action<int> cycle, Func<string> current)
-        {
-            var parent = tabPages[GameTab];
-            float height = SliderRow - 10f;
-            var row = AddRow(label, PadX - 6f, y, Width - 2f * PadX + 12f, height, parent);
-            row.tab = GameTab;
-            row.cycle = cycle;
-            row.currentChoice = current;
-            row.chosen = () =>
-            {
-                cycle(1);
-                Show(row);
-            };
-            row.value = StartMenu.Line(parent, label + " Value", "", Fonts.Lcd, 19f, Palette.TealGlow, TrackX, y, height);
-            UI.On(row.events, EventTriggerType.PointerClick, _ => row.chosen());
         }
 
         void AddMapping(ControlBindings.Mechanic mechanic, float y)

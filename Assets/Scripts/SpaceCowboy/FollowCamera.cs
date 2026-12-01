@@ -7,8 +7,9 @@ namespace SpaceCowboy
     /// Third-person camera behind the craft. It keeps the Unity version's feel: it sits up and back
     /// (the old radius and phi) and lerps after the craft, so it lags a little and catches up. Like the
     /// web version it follows on its own, so you never have to steer it. It follows the ship's full 3D
-    /// orientation, so it stays behind the ship through climbs and loops, with the same lag,
-    /// and it's held above the desert floor.
+    /// orientation, so it stays behind the ship through climbs and loops, with the same lag.
+    /// It never goes through anything solid: a wall, pillar or building between the ship and the camera pulls
+    /// the camera in front of it, and it's held above the ground.
     /// </summary>
 
     [RequireComponent(typeof(Camera))]
@@ -31,21 +32,18 @@ namespace SpaceCowboy
         [Tooltip("How quickly it turns to match the ship's orientation (1/s).")]
         public float turnSpeed = 6f;
 
-        [Header("Space flight")]
-        [Tooltip("In space flight the camera always stays at least this far above the ground.")]
+        [Header("Keeping clear")]
+        [Tooltip("The camera always stays at least this far above the ground.")]
         public float groundClearance = 3f;
+        [Tooltip("How far it keeps from walls and anything else solid between it and the ship.")]
+        public float wallClearance = 1.5f;
 
         Vector3 position;
         Vector3 look;
         Quaternion orientation = Quaternion.identity;
         Vector3 cameraUp = Vector3.up;
         DesertTerrain ground;
-
-        Vector3 glideFromPosition, glideFromLook;
-        float glide = 1f, glideSeconds = 1f;
-
-        /// <summary>Following the craft and done swooping in from the menu.</summary>
-        public bool Settled => enabled && target && glide >= 1f;
+        static readonly RaycastHit[] wallHits = new RaycastHit[16];
 
         /// <summary>Cut straight to the spot behind the craft (after a reset).</summary>
         public void Snap()
@@ -55,20 +53,10 @@ namespace SpaceCowboy
             Apply(position, look);
         }
 
-        /// <summary>Ease from where the camera is now to its place behind the craft.</summary>
-        public void GlideFrom(Vector3 fromPosition, Vector3 fromLook, float seconds)
-        {
-            glideFromPosition = fromPosition;
-            glideFromLook = fromLook;
-            glideSeconds = Mathf.Max(0.01f, seconds);
-            glide = 0f;
-        }
-
         void LateUpdate()
         {
             if (!target) return;
             float dt = Time.deltaTime;
-
 
             // Frame-rate independent smoothing: the same lag at 60 Hz and 144 Hz.
             float swing = 1f - Mathf.Exp(-turnSpeed * dt);
@@ -77,14 +65,7 @@ namespace SpaceCowboy
             float follow = 1f - Mathf.Exp(-followSpeed * dt);
             position = Vector3.Lerp(position, wantPosition, follow);
             look = Vector3.Lerp(look, wantLook, follow);
-
-            if (glide < 1f)
-            {
-                glide = Mathf.Min(1f, glide + dt / glideSeconds);
-                float t = glide * glide * (3f - 2f * glide); // ease in and out
-                Apply(Vector3.Lerp(glideFromPosition, position, t), Vector3.Lerp(glideFromLook, look, t));
-            }
-            else Apply(position, look);
+            Apply(position, look);
         }
 
         void Desired(out Vector3 wantPosition, out Vector3 wantLook)
@@ -101,9 +82,32 @@ namespace SpaceCowboy
 
         void Apply(Vector3 at, Vector3 lookAt)
         {
-            at = AboveGround(at);
+            at = InFrontOfWalls(AboveGround(at));
             transform.position = at;
             transform.rotation = Quaternion.LookRotation(lookAt - at, cameraUp);
+        }
+
+        /// <summary>
+        /// If something solid is between the ship and the camera spot (a wall, a pillar, a building, a cloud),
+        /// bring the camera in to just in front of it. Ships and targets don't count.
+        /// </summary>
+        Vector3 InFrontOfWalls(Vector3 at)
+        {
+            Vector3 from = target.transform.position;
+            Vector3 line = at - from;
+            float length = line.magnitude;
+            if (length < 0.01f) return at;
+            Vector3 along = line / length;
+            int count = Physics.SphereCastNonAlloc(from, wallClearance, along, wallHits, length, ~0, QueryTriggerInteraction.Ignore);
+            float nearest = length;
+            for (int i = 0; i < count; i++)
+            {
+                var hit = wallHits[i];
+                if (hit.distance <= 0f) continue; // started inside it (the ship's own collider)
+                if (hit.collider.GetComponentInParent<Damageable>()) continue; // ships and targets
+                nearest = Mathf.Min(nearest, hit.distance);
+            }
+            return from + along * nearest;
         }
 
         /// <summary>Lift a camera spot out of the ground if a climb has swung it underground. Works on any map.</summary>

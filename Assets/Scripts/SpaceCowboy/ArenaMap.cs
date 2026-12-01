@@ -26,12 +26,12 @@ namespace SpaceCowboy
         [Tooltip("Put bots out to fight in Training (the same bots as a free for all).")]
         [UnityEngine.Serialization.FormerlySerializedAs("practiceTargets")] // its old name, so saved maps keep their setting
         public bool trainingBots = true;
-
-        [Header("Start menu")]
-        [Tooltip("What the menu's camera circles. Empty = the middle of the map.")]
-        public Transform menuFocus;
-        [Tooltip("How far out and how high the menu's camera circles. 0 = the game's usual.")]
-        public float menuOrbitRadius, menuOrbitHeight;
+        [Tooltip("Dusty air: distant things fade into haze and cartoon haze clouds drift over the map (off for the simulator).")]
+        [UnityEngine.Serialization.FormerlySerializedAs("hazeClouds")]
+        public bool hazy = true;
+        [Tooltip("An indoor map, like a bright, evenly lit room: light from overhead instead of the sun's angle, " +
+                 "soft shading, and never night (the simulator).")]
+        public bool indoors;
 
         [Header("Teams (1v1, 3v3)")]
         public Transform[] teamASpawns = new Transform[0];
@@ -108,20 +108,28 @@ namespace SpaceCowboy
 
         static readonly RaycastHit[] groundHits = new RaycastHit[32]; // reused, so asking every frame makes no garbage
 
-        /// <summary>The ground under a spot: the first solid, unmoving thing straight below (not ships).</summary>
+        /// <summary>
+        /// The ground under a spot: the highest solid, unmoving surface (not ships) at or just under it, so a ceiling
+        /// or a bridge overhead never counts. If there's none (the spot is inside a dune or under a floating island),
+        /// the first surface down from well above.
+        /// </summary>
         public static Vector3 GroundBelow(Vector3 spot)
         {
+            const float Slack = 30f; // a surface this far above the spot still counts as the ground under it
             Vector3 above = new Vector3(spot.x, spot.y + 500f, spot.z);
             int count = Physics.RaycastNonAlloc(above, Vector3.down, groundHits, 2000f, ~0, QueryTriggerInteraction.Ignore);
-            float best = float.MaxValue;
+            float under = float.MaxValue, top = float.MaxValue;
             Vector3 ground = new Vector3(spot.x, -100000f, spot.z); // nothing below: no ground to keep above
+            Vector3 first = ground;
             for (int i = 0; i < count; i++)
             {
                 var hit = groundHits[i];
                 if (hit.rigidbody != null) continue;
                 if (hit.collider.GetComponentInParent<CaptureTheFlag>()) continue; // goal rings float; they aren't ground
-                if (hit.distance < best) { best = hit.distance; ground = hit.point; }
+                if (hit.distance < top) { top = hit.distance; first = hit.point; }
+                if (hit.point.y <= spot.y + Slack && hit.distance < under) { under = hit.distance; ground = hit.point; }
             }
+            if (under == float.MaxValue) ground = first;
             return ground;
         }
 

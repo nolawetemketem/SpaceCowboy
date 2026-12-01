@@ -8,20 +8,23 @@ using UnityEngine.UI;
 namespace SpaceCowboy
 {
     /// <summary>
-    /// The start menu on Ed's floating screen (ported from Menu.ts, ScreenDrone.ts and ui.css): a battered,
-    /// Ed-built screen that hovers on two little thrusters in front of the camera, with the menu on it.
+    /// The main menu (ported from Menu.ts and ui.css). At home it's drawn full screen on the left of the bunker
+    /// view, with your ship on the right (CreateHome). In game it's Ed's floating screen (Create), a battered
+    /// screen on two little thrusters: it rises into view from below (FlyIn), hovers in front of the camera with
+    /// RESUME, SENSITIVITY & CONTROLS and MAIN MENU, then launches up out of view (FlyOut).
     /// Pages:
-    ///   Main      TRAINING (straight into the training area behind the menu), LOCAL ›, ONLINE ›, SETTINGS
+    ///   Main      TRAIN (the simulator), LOCAL ›, ONLINE ›, CUSTOM ›
     ///   Local     DOGFIGHT ›, CAPTURE THE FLAG ›, RACE ›, then the size of the match (every match is 5 minutes)
-    ///   Lobby     every pilot votes for a map; you pick your fighter here too (see Lobby)
+    ///   Lobby     every pilot votes for a map; your vote means you're ready (see Lobby). You fly the fighter picked in CUSTOM.
     ///   Online    DOGFIGHT, CAPTURE THE FLAG (not ready yet: they give a little shake)
-    ///   Settings  the settings panel (sensitivity, controls, and the game's options like time of day)
+    ///   Custom    everything about you and your ship: FIGHTER (a grid of cards), SENSITIVITY & CONTROLS
     /// Works with the mouse, the keyboard (Up/Down or W/S, Enter or Space to choose, Esc or Backspace to go back)
     /// and a gamepad (D-pad or left stick, A/Cross to choose, B/Circle to go back).
     ///
     /// Sizes are in metres, like the web version; the game holds it close to the camera. The screen
     /// faces -Z, toward the camera. The menu is laid out in the web page's CSS pixels, then scaled onto it.
     /// </summary>
+    [DefaultExecutionOrder(100)] // after the camera has moved, so the floating screen holds still in front of it
     public class StartMenu : MonoBehaviour
     {
         /// <summary>The screen's visible area, the size the menu is drawn at on it.</summary>
@@ -42,12 +45,28 @@ namespace SpaceCowboy
             public string hint;          // shown in the hint line while this row is selected (a fighter's special)
         }
 
-        /// <summary>TRAINING was chosen.</summary>
+        /// <summary>TRAIN was chosen.</summary>
         public event Action TrainingChosen;
         /// <summary>A match was set up (mode, size, the voted map, fighter) and is ready to start.</summary>
         public event Action<MatchSetup> MatchChosen;
+        /// <summary>A fighter was picked in CUSTOM.</summary>
+        public event Action<Fighter> FighterChosen;
+        /// <summary>In game: RESUME (or back) was chosen; the screen is flying away.</summary>
+        public event Action Resumed;
+        /// <summary>In game: MAIN MENU was chosen; the screen is flying away.</summary>
+        public event Action MainMenuChosen;
 
-        /// <summary>The training area (the map behind the menu). It isn't up for the vote.</summary>
+        // The floating screen's flight (in game): it rises in from below, hovers, then launches away.
+        enum Flight { Hidden, Entering, Hovering, Leaving }
+        const float EnterSeconds = 0.6f, LeaveSeconds = 0.9f, ScreenFill = 0.6f;
+        Camera holdCamera;
+        Flight flight;
+        float flightTime;
+
+        /// <summary>The floating screen is up and taking input (not hidden or flying away).</summary>
+        public bool IsUp => flight == Flight.Entering || flight == Flight.Hovering;
+
+        /// <summary>The training map (the simulator). It isn't up for the vote.</summary>
         public string TrainingMap;
 
         /// <summary>The picture on each fighter's card (see FighterPortrait). Set by the game once the ship is painted.</summary>
@@ -65,13 +84,11 @@ namespace SpaceCowboy
         Material flameMaterial;
         static readonly int IntensityId = Shader.PropertyToID("_Intensity");
 
-        TimeOfDay time;
         int selected;
         bool active = true;
-        bool showingControls;
         RectTransform mainPage, rowsHolder;
         TextMeshProUGUI hint;
-        ControlsPanel controls;
+        ControlsPanel shipPanel, openPanel; // CUSTOM's sensitivity and controls; whichever panel is up
         bool stickWasHeld;
         readonly List<Entry> entries = new();
         Row[] rows = new Row[0];
@@ -88,13 +105,149 @@ namespace SpaceCowboy
             public float shake = -1f; // seconds into the "nope" shake, or -1
         }
 
-        public static StartMenu Create(Camera camera, TimeOfDay time)
+        /// <summary>The menu on Ed's floating screen, a world-space screen the game holds in front of the camera.</summary>
+        public static StartMenu Create(Camera camera)
         {
-            var menu = new GameObject("Start Menu (floating screen)").AddComponent<StartMenu>();
-            menu.time = time;
+            var menu = new GameObject("In-Game Menu (floating screen)").AddComponent<StartMenu>();
+            menu.holdCamera = camera;
             menu.BuildDrone();
             menu.BuildScreen(camera);
+            menu.gameObject.SetActive(false);
             return menu;
+        }
+
+        /// <summary>In game: the screen rises into view from below the screen, thrusters pushing, and settles.</summary>
+        public void FlyIn()
+        {
+            if (IsUp) return;
+            gameObject.SetActive(true);
+            flight = Flight.Entering;
+            flightTime = 0f;
+            Unlock();
+            ShowInGame();
+            Place();
+        }
+
+        /// <summary>In game: it dips, spools up its thrusters and launches up out of view.</summary>
+        public void FlyOut()
+        {
+            if (!IsUp) return;
+            if (openPanel != null) openPanel.Close();
+            active = false;
+            flight = Flight.Leaving;
+            flightTime = 0f;
+        }
+
+        void LateUpdate()
+        {
+            if (!holdCamera || flight == Flight.Hidden) return;
+            flightTime += Time.unscaledDeltaTime;
+            if (flight == Flight.Entering && flightTime >= EnterSeconds) { flight = Flight.Hovering; flightTime = 0f; }
+            if (flight == Flight.Leaving && flightTime >= LeaveSeconds)
+            {
+                flight = Flight.Hidden;
+                gameObject.SetActive(false);
+                return;
+            }
+            Place();
+        }
+
+        /// <summary>
+        /// Hold the screen in front of the camera, bobbing on its thrusters, sized to fill ScreenFill of the view.
+        /// Entering, it comes up from below the view and eases into place; leaving, it dips for a moment as its
+        /// thrusters spool up, then launches straight up out of view, thrusters roaring.
+        /// </summary>
+        void Place()
+        {
+            var cam = holdCamera;
+            float t = Time.unscaledTime;
+            float halfFov = cam.fieldOfView * Mathf.Deg2Rad / 2f;
+            float distance = Mathf.Max(ScreenSize.y / ScreenFill / (2f * Mathf.Tan(halfFov)),
+                                       ScreenSize.x / ScreenFill / (2f * Mathf.Tan(halfFov) * cam.aspect));
+            // Lifted a little so the thrusters underneath stay in view too.
+            var offset = new Vector3(0f, 0.035f + Mathf.Sin(t * 1.6f) * 0.012f, distance);
+            var tilt = new Vector3(Mathf.Sin(t * 0.7f) * 0.015f, Mathf.Sin(t * 0.5f) * 0.02f, Mathf.Sin(t * 0.9f) * 0.02f) * Mathf.Rad2Deg;
+            float thrust = 1f; // hovering
+
+            if (flight == Flight.Entering)
+            {
+                float f = flightTime / EnterSeconds;
+                float rest = 1f - (1f - f) * (1f - f) * (1f - f); // fast, then easing into the hover
+                offset += new Vector3(0f, -0.9f * (1f - rest), 0f);
+                tilt += new Vector3(6f * (1f - rest), 0f, 0f); // the top leans back as it rises
+                thrust = 1f + 3f * (1f - rest);
+            }
+            else if (flight == Flight.Leaving)
+            {
+                float f = flightTime / LeaveSeconds;
+                float dip = Mathf.Sin(Mathf.Clamp01(f / 0.25f) * Mathf.PI) * 0.035f; // a small dip, like a drone loading its thrusters
+                float launch = Mathf.Clamp01((f - 0.2f) / 0.8f);
+                launch *= launch * launch;                                         // slow at first, then fast, straight up
+                offset += new Vector3(0.12f * launch, 1.3f * launch - dip, 0f);
+                tilt += new Vector3(-4f * launch, 0f, -6f * launch);
+                thrust = 1f + 2f * Mathf.Clamp01(f / 0.25f) + 3f * launch;
+            }
+
+            transform.position = cam.transform.TransformPoint(offset);
+            transform.rotation = cam.transform.rotation * Quaternion.Euler(tilt);
+            SetThrust(thrust);
+        }
+
+        /// <summary>The in-game menu's page.</summary>
+        void ShowInGame() => ShowPage(new List<Entry>
+        {
+            Choice("RESUME", () => { FlyOut(); Resumed?.Invoke(); }),
+            Choice("SENSITIVITY & CONTROLS", () => OpenPanel(shipPanel)),
+            Choice("MAIN MENU", () => { FlyOut(); MainMenuChosen?.Invoke(); }),
+        }, "↑↓ select · ESC / Ⓑ resume", () => { FlyOut(); Resumed?.Invoke(); });
+
+        /// <summary>
+        /// The home menu in the bunker: full screen, the menu on the left over a dark fade (so it reads against the
+        /// hangar), leaving the right of the screen to your ship.
+        /// </summary>
+        public static StartMenu CreateHome()
+        {
+            var go = new GameObject("Home Menu");
+            var menu = go.AddComponent<StartMenu>();
+            var canvas = go.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 20;
+            var scaler = go.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = 1f;
+            go.AddComponent<GraphicRaycaster>();
+            var screen = (RectTransform)go.transform;
+
+            // A dark fade from the left edge, so the amber text reads against the hangar.
+            var fade = UI.Rect("Fade", screen, Vector2.zero, new Vector2(0f, 1f));
+            fade.pivot = new Vector2(0f, 0.5f);
+            fade.sizeDelta = new Vector2(1250f, 0f);
+            var fadeImage = fade.gameObject.AddComponent<RawImage>();
+            fadeImage.texture = FadeTexture();
+            fadeImage.raycastTarget = false;
+
+            // The menu, laid out at its usual size and scaled up, on the left and a bit above the middle.
+            var page = UI.Rect("Menu", screen, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f));
+            page.pivot = new Vector2(0f, 0.5f);
+            page.sizeDelta = MenuPixels;
+            page.localScale = Vector3.one * 1.75f;
+            page.anchoredPosition = new Vector2(70f, 60f);
+            menu.BuildMenu(page, screenEffects: false);
+            return menu;
+        }
+
+        /// <summary>Show or hide it (the home menu is only up in the bunker).</summary>
+        public void Show(bool visible) => gameObject.SetActive(visible);
+
+        static Texture2D fadeTexture;
+
+        static Texture2D FadeTexture()
+        {
+            if (fadeTexture) return fadeTexture;
+            var p = new TexturePainter(64, 4, Color.clear);
+            p.Shade((u, v) => new Color(Palette.Crt.r, Palette.Crt.g, Palette.Crt.b, 0.88f * (1f - Mathf.SmoothStep(0.35f, 1f, u))));
+            return fadeTexture = p.ToTexture();
         }
 
         /// <summary>Stop taking input (a mode was chosen), but stay on screen while it flies away.</summary>
@@ -102,7 +255,7 @@ namespace SpaceCowboy
 
         int ignoreInputUntil;
 
-        /// <summary>Take input again (back from Training), on the main page's top row.
+        /// <summary>Take input again (back home, or the in-game menu coming up), on the page's top row.
         /// The press that brought us back is ignored, so it can't choose something here too.</summary>
         public void Unlock()
         {
@@ -124,9 +277,9 @@ namespace SpaceCowboy
         void ReadInput()
         {
             var keys = Keyboard.current;
-            if (showingControls)
+            if (openPanel != null)
             {
-                controls.Tick();
+                openPanel.Tick();
                 return;
             }
 
@@ -218,11 +371,24 @@ namespace SpaceCowboy
 
         void ShowMain() => ShowPage(new List<Entry>
         {
-            Choice("TRAINING", () => TrainingChosen?.Invoke()),
+            Choice("TRAIN", () => TrainingChosen?.Invoke()),
             Choice("LOCAL", ShowLocal, "›"),
             Choice("ONLINE", ShowOnline, "›"),
-            Choice("SETTINGS", ShowControls),
+            Choice("CUSTOM", ShowCustom, "›"),
         }, "↑↓ select · ENTER / Ⓐ choose", null);
+
+        /// <summary>Everything about you and your ship, decided before you queue.</summary>
+        void ShowCustom()
+        {
+            var fighter = Choice("FIGHTER", ShowFighters, Fighters.Chosen.name);
+            fighter.hint = Fighters.Chosen.specialName + " · " + Fighters.Chosen.blurb;
+            ShowPage(new List<Entry>
+            {
+                fighter,
+                Choice("SENSITIVITY & CONTROLS", () => OpenPanel(shipPanel)),
+                Choice("BACK", ShowMain),
+            }, "CUSTOM · ESC / Ⓑ back", ShowMain);
+        }
 
         void ShowLocal() => ShowPage(new List<Entry>
         {
@@ -267,7 +433,7 @@ namespace SpaceCowboy
             ShowSizes(pending.mode);
         }
 
-        /// <summary>The maps up for the vote (choosing one is your vote), your fighter, READY and LEAVE.</summary>
+        /// <summary>The maps up for the vote (choosing one is your vote, and means you're ready) and LEAVE.</summary>
         void ShowLobby()
         {
             var list = new List<Entry>();
@@ -277,11 +443,7 @@ namespace SpaceCowboy
                 list.Add(Choice(Maps.Label(lobby.maps[i]), () => lobby.Vote(m), "0"));
             }
             if (lobby.maps.Count == 0) list.Add(NotYet("NO MAPS FOR THIS MODE"));
-            int fighterRow = list.Count;
-            list.Add(Choice("FIGHTER", ShowFighters, Fighters.Chosen.name));
-            list.Add(Choice("READY", () => lobby.SetReady()));
             list.Add(Choice("LEAVE", LeaveLobby));
-            list[fighterRow].hint = Fighters.Chosen.specialName + " · " + Fighters.Chosen.blurb;
             ShowPage(list, "", LeaveLobby);
             onLobbyPage = true;
             RefreshLobby();
@@ -311,16 +473,14 @@ namespace SpaceCowboy
                 rows[i].tag.text = lobby.VotesFor(i).ToString();
                 rows[i].tag.color = i == selected ? Palette.Crt : i == lobby.YourVote ? Palette.Yellow : Palette.TealGlow;
             }
-            int ready = lobby.maps.Count + 1;
-            if (ready < rows.Length) rows[ready].label.text = lobby.Ready ? "  READY *" : "  READY";
-            string text = $"{pending.Title} · {Mathf.CeilToInt(lobby.SecondsLeft)}";
+            string text = $"{pending.Title} · {Fighters.Chosen.name} · {Mathf.CeilToInt(lobby.SecondsLeft)}";
             if (hint && (selected >= entries.Count || entries[selected].hint == null)) hint.text = text;
             pageHint = text;
         }
 
         /// <summary>
         /// The fighters as a grid of cards, each with a picture of its ship and its name; the hint line under the grid
-        /// gives the selected one's special. Choosing one goes back to the lobby.
+        /// gives the selected one's special. Choosing one makes it yours (saved) and goes back to CUSTOM.
         /// </summary>
         void ShowFighters()
         {
@@ -331,13 +491,13 @@ namespace SpaceCowboy
                 var entry = Choice(f.name, () =>
                 {
                     Fighters.Chosen = f;
-                    pending.fighter = f;
-                    ShowLobby();
+                    FighterChosen?.Invoke(f);
+                    ShowCustom();
                 });
                 entry.hint = f.specialName + " · " + f.blurb;
                 list.Add(entry);
             }
-            ShowGrid(list, 3, ShowLobby);
+            ShowGrid(list, 3, ShowCustom);
             // Start on the fighter you had last time.
             Select(Array.IndexOf(Fighters.All, Fighters.Chosen));
         }
@@ -621,25 +781,30 @@ namespace SpaceCowboy
             canvas.renderMode = RenderMode.WorldSpace;
             canvas.worldCamera = camera;
             canvasGo.AddComponent<GraphicRaycaster>();
+            BuildMenu(canvasRect, screenEffects: true);
+        }
 
+        /// <summary>The menu's pages, laid out at MenuPixels inside canvasRect (with the CRT's scanlines on a screen).</summary>
+        void BuildMenu(RectTransform canvasRect, bool screenEffects)
+        {
             amberGlow = Fonts.Glow(Fonts.Mono, new Color(1f, 0.54f, 0.12f, 0.55f), 0.35f); // text-shadow: 0 0 6px amber
             plain = Fonts.Mono.material;
 
             // padding: 26px 34px
             const float padX = 34f;
 
-            // Two layers on the same screen: the menu's pages, and the settings panel.
+            // Two layers on the same screen: the menu's pages, and CUSTOM's sensitivity and controls.
             mainPage = UI.Rect("Main Page", canvasRect, Vector2.zero, Vector2.one);
-            controls = new ControlsPanel(canvasRect, null, time);
-            controls.Closed += () =>
+            shipPanel = new ControlsPanel(canvasRect);
+            shipPanel.Closed += () =>
             {
-                showingControls = false;
+                openPanel = null;
                 mainPage.gameObject.SetActive(true);
             };
             var page = mainPage;
 
             // h1: 700 64px Oswald, uppercase, yellow, with a hard red shadow 3px down-right and a soft glow.
-            var shadow = Line(page, "Title Shadow", "SPACE COWBOY", Fonts.Condensed, 64f, Palette.Red, padX + 3f, 32f + 3f, 64f);
+            Line(page, "Title Shadow", "SPACE COWBOY", Fonts.Condensed, 64f, Palette.Red, padX + 3f, 32f + 3f, 64f);
             var title = Line(page, "Title", "SPACE COWBOY", Fonts.Condensed, 64f, Palette.Yellow, padX, 32f, 64f);
             title.fontSharedMaterial = Fonts.Glow(Fonts.Condensed, new Color(0.97f, 0.84f, 0.11f, 0.35f), 0.6f);
             title.ForceMeshUpdate();
@@ -658,7 +823,7 @@ namespace SpaceCowboy
             hint.fontSizeMin = 9f;
             hint.fontSizeMax = 14f;
 
-            AddScreenEffects(canvasRect);
+            if (screenEffects) AddScreenEffects(canvasRect);
 
             ShowMain();
         }
@@ -667,7 +832,7 @@ namespace SpaceCowboy
 
         /// <summary>
         /// Scanlines and a vignette over everything on a screen, like an old CRT. Add them last, so they sit on top.
-        /// The start menu and the in-game settings window both use this, so they look like the same screen.
+        /// The floating screen and the travel title card both use this.
         /// </summary>
         public static void AddScreenEffects(RectTransform screen)
         {
@@ -698,11 +863,11 @@ namespace SpaceCowboy
             vignetteImage.raycastTarget = false;
         }
 
-        void ShowControls()
+        void OpenPanel(ControlsPanel panel)
         {
-            showingControls = true;
+            openPanel = panel;
             mainPage.gameObject.SetActive(false);
-            controls.Open();
+            panel.Open();
         }
 
         Row BuildRow(RectTransform canvas, int i, float padX, float top, float height)
@@ -733,14 +898,7 @@ namespace SpaceCowboy
             row.label.font = Fonts.Mono;
             row.label.margin = new Vector4(13f, 0f, 10f, 0f);
             row.label.alignment = TextAlignmentOptions.MidlineLeft;
-            if (item.comingSoon)
-            {
-                // // .tag: 700 12px Oswald, letter-spacing 0.12em, blush red
-                // row.tag = UI.Text("Tag", row.rect, "COMING SOON", 12f, Palette.Blush);
-                // row.tag.font = Fonts.Condensed;
-                // row.tag.characterSpacing = 12f;
-            }
-            else if (!string.IsNullOrEmpty(item.value))
+            if (!item.comingSoon && !string.IsNullOrEmpty(item.value))
             {
                 // .value: 25px VT323, teal glow
                 row.tag = UI.Text("Value", row.rect, item.value, 25f, Palette.TealGlow);

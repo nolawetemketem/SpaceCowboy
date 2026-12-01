@@ -933,9 +933,6 @@ MonoBehaviour:
   moonColor: {r: 0.6666667, g: 0.7058824, b: 0.9019608, a: 1}
   moonIntensity: 0.65
   moonDirection: {x: -20, y: -40, z: -25}
-  fog: 1
-  fogStart: 288
-  fogEnd: 1216
   field: {fileID: 0}
 --- !u!114 &1314350883
 MonoBehaviour:
@@ -957,10 +954,9 @@ MonoBehaviour:
   testMap: 
   webFighterColors: 1
   fieldOfView: 65
-  practiceTargets: 8
   skipMenu: 0
   orbitRadius: 250
-  orbitHeight: 65
+  orbitHeight: 150
   orbitSpeed: 0.05
   screenFill: 0.6
   flyAwaySeconds: 0.9

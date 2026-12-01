@@ -18,7 +18,7 @@ An arena flight shooter with a late-'90s anime, space-western look, made in Unit
 
 - **Game modes:** Training, Dogfight (free for all, 1v1, 3v3), Capture the Flag (1v1, 3v3) and Race (free for all, 1v1). Matches last 5 minutes and end on a results screen.
 - **Fighters:** six fighters (Spy, Phantom, Hopper, Sniper, Tank, Racer), each with its own special, charged by a three-kill streak. You pick one from a grid of cards in the lobby.
-- **Maps:** Desert Training, Sky Island, Underground City and The Sewer. Each map is its own scene, loaded on top of the game scene. Race courses are laid out automatically on any of them.
+- **Maps:** Desert, Sky Island, Underground City and The Sewer, plus the white-box Simulator for training. Each map is its own scene, loaded on top of the game scene. Race courses are laid out automatically on any of them.
 - **Bots:** computer pilots fill empty seats. They chase, lead their shots, avoid walls, and in races follow the course and shoot targets for power-ups.
 - **Look and feel:** a hazy, sun-bleached atmosphere: muted scenery against full-color ships, sun glare, bloom, film grain, a red Mars desert. The minimal HUD uses one color, amber. Ships explode into pieces and respawn as a wireframe hologram.
 - **Settings:** sensitivity sliders and fully remappable keyboard and controller input, saved between sessions.
