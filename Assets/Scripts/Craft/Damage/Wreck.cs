@@ -4,17 +4,15 @@ using UnityEngine;
 
 namespace SpaceCowboy
 {
-    /// <summary>
-    /// What's left of a destroyed ship. It bursts into pieces with a flash, the pieces fall and bounce
-    /// on the ground, rest for a moment, then each one turns to a hologram and disintegrates.
-    /// The pieces are moved by this script instead of the physics engine, so they can't block bullets or other ships.
-    /// </summary>
+    /// <summary>What's left of a destroyed ship.</summary>
     public class Wreck : MonoBehaviour
     {
         const float HotSeconds = 0.9f;     // how long pieces take to cool from white-hot
         const float OutOfTimeSeconds = 7f; // a piece that never finds the ground dissolves anyway
         const float Bounciness = 0.38f;
         const int MostBounces = 2;
+        const float AirDrag = 0.6f;        // pieces slow a little as they fly (1/s), so with no gravity they end up floating
+        const float FloatSeconds = 1.2f;   // with no gravity, after this a piece just hangs there drifting, then dissolves
 
         static readonly int RevealId = Shader.PropertyToID("_Reveal");
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
@@ -48,21 +46,9 @@ namespace SpaceCowboy
         ShipDestruction ship;
         Action finished;
         Material hologram;
-        float radius, age, waitAtEnd;
+        float radius, age, waitAtEnd, gravity;
 
-        /// <summary>
-        /// Load what an explosion needs (its shaders and the flash's sphere) while the game loads,
-        /// instead of the moment something first blows up.
-        /// </summary>
-        public static void Prewarm()
-        {
-            var flash = Palette.Shape(PrimitiveType.Sphere, "Prewarm", null, Vector3.zero, Vector3.zero, Palette.Unlit(Color.clear));
-            Destroy(flash.GetComponent<Renderer>().sharedMaterial);
-            Destroy(flash);
-            Destroy(Palette.Hologram(Color.clear));
-        }
-
-        /// <summary>Blow these parts apart. finished is called once the last piece has disintegrated.</summary>
+        /// <summary>Blow these parts apart.</summary>
         public static Wreck Create(ShipDestruction ship, List<Renderer> parts, Vector3 centre, float radius, Vector3 shipVelocity, Action finished)
         {
             var wreck = new GameObject($"Wreck of {ship.name}").AddComponent<Wreck>();
@@ -71,7 +57,9 @@ namespace SpaceCowboy
             wreck.finished = finished;
             wreck.radius = radius;
             wreck.waitAtEnd = ship.waitAfterWreck;
-            wreck.hologram = Palette.Hologram(ship.hologramColor);
+            var map = ArenaMap.In(ship.gameObject.scene);
+            wreck.gravity = map ? map.gravity : 0f; // the space's gravity, the same pull the ship felt
+            wreck.hologram = ship.hologram; // shared: each piece's reveal goes in its property block
             wreck.Burst(parts, centre, shipVelocity);
             return wreck;
         }
@@ -121,7 +109,7 @@ namespace SpaceCowboy
 
             Vector3 outward = t.position - centre;
             outward = outward.sqrMagnitude > 0.01f ? outward.normalized : UnityEngine.Random.onUnitSphere;
-            outward = (outward + UnityEngine.Random.insideUnitSphere * 0.6f + Vector3.up * 0.45f).normalized;
+            outward = (outward + UnityEngine.Random.insideUnitSphere * 0.6f + (gravity > 0f ? Vector3.up * 0.45f : Vector3.zero)).normalized;
             pieces.Add(new Piece
             {
                 transform = t,
@@ -149,9 +137,10 @@ namespace SpaceCowboy
 
         void AddFlash(Vector3 position, float size, float seconds, float delay)
         {
-            var material = Palette.Unlit(new Color(1f, 1f, 1f, 0f));
-            var go = Palette.Shape(PrimitiveType.Sphere, "Flash", transform, position, Vector3.zero, material);
-            go.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            if (!ship.explosionFlash) return;
+            var go = Instantiate(ship.explosionFlash, position, Quaternion.identity, transform);
+            go.transform.localScale = Vector3.zero;
+            var material = go.GetComponent<Renderer>().material; // its own copy, to fade
             flashes.Add(new Flash { transform = go.transform, material = material, size = size, seconds = seconds, delay = delay });
         }
 
@@ -205,6 +194,7 @@ namespace SpaceCowboy
             {
                 case Stage.Falling: Fall(piece, dt); break;
                 case Stage.Resting:
+                    Drift(piece, dt);
                     piece.wait -= dt;
                     if (piece.wait <= 0f) StartDissolving(piece);
                     break;
@@ -214,7 +204,8 @@ namespace SpaceCowboy
 
         void Fall(Piece piece, float dt)
         {
-            piece.velocity += Vector3.down * (ship.fallGravity * dt);
+            piece.velocity += Vector3.down * (gravity * dt);
+            piece.velocity *= Mathf.Exp(-AirDrag * dt);
             piece.transform.Rotate(piece.spinAxis, piece.spin * dt, Space.World);
 
             Vector3 step = piece.velocity * dt;
@@ -223,9 +214,11 @@ namespace SpaceCowboy
             {
                 piece.transform.position = hit.point + hit.normal * 0.15f;
                 piece.bounces++;
-                bool sliding = Vector3.Dot(piece.velocity, hit.normal) > -ship.fallGravity * 0.2f;
+                bool sliding = gravity > 0f && Vector3.Dot(piece.velocity, hit.normal) > -gravity * 0.2f;
                 if (piece.bounces > MostBounces || sliding)
                 {
+                    piece.velocity = Vector3.zero;
+                    piece.spin = 0f;
                     Land(piece);
                     return;
                 }
@@ -245,7 +238,16 @@ namespace SpaceCowboy
                     ShipFx.Emit(piece.transform.position, UnityEngine.Random.insideUnitSphere * radius, radius * 0.05f, 0.4f, ShipFx.Spark());
                 }
             }
-            if (age > OutOfTimeSeconds) StartDissolving(piece);
+            if (gravity <= 0f && age > FloatSeconds) Land(piece); // nothing to fall to: it floats where it is
+            else if (age > OutOfTimeSeconds) StartDissolving(piece);
+        }
+
+        /// <summary>A floating piece keeps drifting and turning, slowly; one lying on the ground has nothing left to do this.</summary>
+        void Drift(Piece piece, float dt)
+        {
+            piece.velocity *= Mathf.Exp(-AirDrag * dt);
+            piece.transform.position += piece.velocity * dt;
+            piece.transform.Rotate(piece.spinAxis, piece.spin * dt, Space.World);
         }
 
         void Land(Piece piece)
@@ -254,7 +256,7 @@ namespace SpaceCowboy
             piece.wait = ship.restSeconds * UnityEngine.Random.Range(0.75f, 1.35f);
         }
 
-        /// <summary>The ground, a rock or a goal post along this step. Ships don't count.</summary>
+        /// <summary>The ground, a rock or a goal post along this step.</summary>
         static bool HitGround(Vector3 from, Vector3 direction, float distance, out RaycastHit hit)
         {
             return Physics.Raycast(from, direction, out hit, distance, ~0, QueryTriggerInteraction.Ignore) && !hit.rigidbody;
@@ -276,7 +278,9 @@ namespace SpaceCowboy
             float reveal = 1f - Mathf.InverseLerp(0.2f, 1f, piece.dissolved);
             block.SetFloat(RevealId, reveal);
             piece.renderer.SetPropertyBlock(block);
-            piece.transform.position += Vector3.up * (radius * 0.35f * dt);
+            // On the ground it lifts as it goes; floating, it keeps drifting.
+            if (gravity > 0f) piece.transform.position += Vector3.up * (radius * 0.35f * dt);
+            else Drift(piece, dt);
 
             piece.moteTimer -= dt;
             if (piece.moteTimer <= 0f)
@@ -287,8 +291,8 @@ namespace SpaceCowboy
                     UnityEngine.Random.Range(area.min.x, area.max.x),
                     UnityEngine.Random.Range(area.min.y, area.max.y),
                     UnityEngine.Random.Range(area.min.z, area.max.z));
-                ShipFx.Emit(spot, Vector3.up * (radius * UnityEngine.Random.Range(2f, 6f)),
-                    radius * UnityEngine.Random.Range(0.012f, 0.03f), UnityEngine.Random.Range(0.5f, 1.1f), ship.hologramColor);
+                ShipFx.Emit(spot, (gravity > 0f ? Vector3.up : UnityEngine.Random.onUnitSphere) * (radius * UnityEngine.Random.Range(2f, 6f)),
+                    radius * UnityEngine.Random.Range(0.012f, 0.03f), UnityEngine.Random.Range(0.5f, 1.1f), ship.HologramColor);
             }
 
             if (piece.dissolved >= 1f) Destroy(piece.transform.gameObject);
@@ -298,7 +302,6 @@ namespace SpaceCowboy
         {
             foreach (var copy in copies.Values) Destroy(copy);
             foreach (var flash in flashes) Destroy(flash.material);
-            Destroy(hologram);
         }
     }
 }

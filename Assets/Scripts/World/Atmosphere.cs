@@ -4,27 +4,14 @@ using UnityEngine.Rendering.Universal;
 
 namespace SpaceCowboy
 {
-    /// <summary>
-    /// The air between the camera and everything else: how the weather looks. On a bright day, heat and humidity
-    /// scatter the light, so the picture is hazy and sun-bleached, shadows are filled in, the sun glares and
-    /// bright things bloom, like an old animated film shot through warm air.
-    ///   Haze:    dust hangs low over the ground and thins out with height; things fade into the horizon color by
-    ///            how much dust lies between them and you. The ground is hazy, the sky up high is clear.
-    ///   Bleach:  everything that isn't tech loses some of its color (ships and gadgets keep theirs, so they read).
-    ///   Glare:   the sun has a glowing halo; bloom spreads anything brighter than white, with lens flares off the sun.
-    ///   Film:    a warm (day) or cool (night) cast, a light vignette and film grain. Contrast stays full: close
-    ///            things keep deep shadows and dark lines; only the haze fades things, with distance.
-    /// The colors (sky, horizon haze, cast) are Palette.DaySky and Palette.NightSky. TimeOfDay owns the sun and
-    /// moon, and calls Apply whenever it switches. The numbers are fields here, so they can be tuned in the
-    /// Inspector (changes show on the next switch).
-    /// </summary>
+    /// <summary>The air between the camera and everything else: how the weather looks.</summary>
     public class Atmosphere : MonoBehaviour
     {
         [System.Serializable]
         public class Weather
         {
             [Header("Haze")]
-            [Tooltip("Nothing closer than this is hazed. At ground level, things this far away have almost faded into the horizon color.")]
+            [Tooltip("Nothing closer than this is hazed.")]
             public float hazeStart, hazeEnd;
             [Tooltip("How high the dust reaches (world units): it thins out above the ground, so a few times this high the air is clear.")]
             public float dustHeight;
@@ -34,7 +21,7 @@ namespace SpaceCowboy
             public float shadowLift;
 
             [Header("Glare")]
-            [Tooltip("The glow around the sun (or moon) in the sky. 0 = no sun drawn.")]
+            [Tooltip("The glow around the sun (or moon) in the sky.")]
             public float sunGlow;
             [Tooltip("The sun's disc, in degrees across.")]
             public float sunSize;
@@ -49,6 +36,9 @@ namespace SpaceCowboy
             [Range(0f, 1f)] public float vignette;
             [Range(0f, 1f)] public float grain;
         }
+
+        [Tooltip("The post-processing the weather drives (bloom, flare, color, vignette, grain); empty makes one.")]
+        [SerializeField] Volume volume;
 
         public Weather brightDay = new()
         {
@@ -90,10 +80,7 @@ namespace SpaceCowboy
             haze.Scatter(null);
         }
 
-        /// <summary>
-        /// A map has loaded: the haze is thickest at its ground (under the start spot, or at the start inside a
-        /// tube), and haze clouds are scattered over it.
-        /// </summary>
+        /// <summary>A map has loaded: the haze is thickest at its ground (under the start spot, or at the start inside a tube), and haze clouds are scattered over it.</summary>
         public void UseMap(ArenaMap map)
         {
             Vector3 start = map.PlayerStartPosition;
@@ -150,7 +137,7 @@ namespace SpaceCowboy
             grain.intensity.value = w.grain;
         }
 
-        /// <summary>The haze for the current weather, or none in clear air. About 90% faded at hazeEnd, along the ground (ln 10 ≈ 2.3).</summary>
+        /// <summary>The haze for the current weather, or none in clear air.</summary>
         void ApplyHaze()
         {
             if (current == null) current = brightDay;
@@ -159,30 +146,31 @@ namespace SpaceCowboy
             Shader.SetGlobalFloat(HazeStartId, current.hazeStart);
         }
 
-        /// <summary>A global post-processing volume, made in code, that the weather drives.</summary>
+        /// <summary>The volume's own copy of its profile (so the weather never changes the asset), with every effect the weather drives.</summary>
         void BuildVolume()
         {
-            var go = new GameObject("Atmosphere (post-processing)");
-            go.transform.SetParent(transform, false);
-            var volume = go.AddComponent<Volume>();
-            volume.isGlobal = true;
-            volume.priority = 10f;
-            profile = ScriptableObject.CreateInstance<VolumeProfile>();
-            profile.name = "Atmosphere";
-            volume.sharedProfile = profile;
+            if (!volume)
+            {
+                var go = new GameObject("Atmosphere (post-processing)");
+                go.transform.SetParent(transform, false);
+                volume = go.AddComponent<Volume>();
+                volume.isGlobal = true;
+                volume.priority = 10f;
+                volume.sharedProfile = ScriptableObject.CreateInstance<VolumeProfile>();
+            }
+            profile = volume.profile;
+            bloom = Get<Bloom>();
+            flare = Get<ScreenSpaceLensFlare>();
+            grade = Get<ColorAdjustments>();
+            vignette = Get<Vignette>();
+            grain = Get<FilmGrain>();
+        }
 
-            bloom = profile.Add<Bloom>(true);
-            bloom.scatter.value = 0.8f;        // wide, soft glow: light spreading through humid air
-            flare = profile.Add<ScreenSpaceLensFlare>(true);
-            grade = profile.Add<ColorAdjustments>(true);
-            grade.postExposure.value = 0f;
-            grade.hueShift.value = 0f;
-            vignette = profile.Add<Vignette>(true);
-            vignette.smoothness.value = 0.45f;
-            vignette.color.value = Color.black;
-            grain = profile.Add<FilmGrain>(true);
-            grain.type.value = FilmGrainLookup.Thin1;
-            grain.response.value = 0.8f;
+        T Get<T>() where T : VolumeComponent
+        {
+            if (!profile.TryGet(out T effect)) effect = profile.Add<T>(true);
+            effect.active = true;
+            return effect;
         }
 
         void OnDestroy()

@@ -3,19 +3,14 @@ using UnityEngine;
 
 namespace SpaceCowboy
 {
-    /// <summary>
-    /// Day and night (ported from the web game's palette.ts): the sun by day, a dim, cool moon by night.
-    /// It follows the player's clock, live: day from 6:00 to 18:00. (Not a player setting; maps may choose later.)
-    /// The sky's colors are Palette.DaySky and Palette.NightSky.
-    /// The haze, bloom and glare that go with each are the Atmosphere's (on the same object).
-    /// </summary>
+    /// <summary>Day and night (ported from the web game's palette.ts): the sun by day, a dim, cool moon by night.</summary>
     public class TimeOfDay : MonoBehaviour
     {
         [Tooltip("The key light: the sun by day, the moon by night.")]
         public Light sun;
 
         [Header("Day")]
-        [Tooltip("Light the day like the web game: its sun's direction and warm white color. Off = your scene's own sun.")]
+        [Tooltip("Light the day like the web game: its sun's direction and warm white color.")]
         public bool webDaySun = true;
         public Color webSunColor = Palette.Hex("#fff0d8");
         [Tooltip("2 = the toon shader shows colors exactly as they are.")]
@@ -34,10 +29,7 @@ namespace SpaceCowboy
 
         public bool IsNight { get; private set; }
 
-        /// <summary>
-        /// The web game's sun and moon directions are given relative to the field (its +Z points at goal A).
-        /// The game sets this to the Training Arena, so the light falls on the field the same way here.
-        /// </summary>
+        /// <summary>The web game's sun and moon directions are given relative to the field (its +Z points at goal A).</summary>
         public Transform field;
 
         // The day look, as the scene was built.

@@ -1,112 +1,102 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace SpaceCowboy
 {
-    /// <summary>
-    /// The on-screen overlay during play. Kept to a minimum, with as little text as possible:
-    ///   the aim cursor (red when your shots will hit), with the hit marker flashing on it (red when something's destroyed);
-    ///   the streak ring around the cursor: it fills a third with each kill in a row, glows yellow when your special is
-    ///     ready, and runs down while the special is going;
-    ///   a hollow diamond on where to go next (capture the flag), pinned to the screen's edge when it's behind you;
-    ///   the screen's edges flashing red when you're hit;
-    ///   the score and the clock at the top, as bare amber numbers (yours bright, theirs dim).
-    /// Hidden on the menu. Sizes are on a 1280 × 720 reference screen.
-    /// </summary>
+    /// <summary>The on-screen overlay during play (the HUD prefab): the scripts fill in its parts.</summary>
     [DefaultExecutionOrder(100)] // after the camera has moved, so the aim cursor sits exactly on its spot
     public class Hud : MonoBehaviour
     {
-        GameObject root;
+        [Header("Required")]
+        [Tooltip("Everything shown during play; hidden at home.")]
+        [SerializeField] GameObject overlay;
 
-        public static Hud Create()
+        [Header("Optional")]
+        [SerializeField] Image aimCursor;
+        [SerializeField] Image hitMarker;
+        [Tooltip("Fills around the cursor with each kill in a row.")]
+        [SerializeField] Image streakRing;
+        [Tooltip("Fills around the cursor as the guns heat up; flashes red while they're overheated.")]
+        [SerializeField] Image heatRing;
+        [Tooltip("Edges that flash when you're hit.")]
+        [SerializeField] RawImage hurtGlow;
+        [SerializeField] TMP_Text score, timer;
+        [SerializeField] TMP_Text bigText, bigShadow;
+        [Tooltip("Where to go next (capture the flag).")]
+        [SerializeField] Image objectiveMarker;
+        [Tooltip("Copied once per spot for the Spy's markers.")]
+        [SerializeField] Image markerTemplate;
+
+        [Header("Tuning")]
+        [SerializeField] Color aimColor = Palette.LEDGreen;
+        [SerializeField] Color aimOnTarget = Palette.Blush;
+
+
+        void Awake() => Show(false);
+
+        public void Show(bool visible) => overlay.SetActive(visible);
+
+        /// <summary>Lay the overlay into one player's part of the screen (split screen), scaled down to suit it.</summary>
+        public void FitTo(Rect viewport)
         {
-            var go = new GameObject("HUD");
-            var canvas = go.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 10;
-            var scaler = go.AddComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1280f, 720f);
-            scaler.matchWidthOrHeight = 0.5f;
-            go.AddComponent<GraphicRaycaster>(); // so the mouse can use the settings panel
-            var hud = go.AddComponent<Hud>();
-            hud.Results = new ResultsPanel(hud.root.transform);
-            hud.Show(false);
-            return hud;
+            var area = (RectTransform)overlay.transform;
+            area.anchorMin = viewport.min;
+            area.anchorMax = viewport.max;
+            area.offsetMin = area.offsetMax = Vector2.zero;
+            if (TryGetComponent(out CanvasScaler scaler)) scaler.referenceResolution /= Mathf.Sqrt(viewport.width * viewport.height);
         }
 
-        void Awake()
-        {
-            root = UI.Rect("Overlay", transform, Vector2.zero, Vector2.one).gameObject;
-        }
-
-        public void Show(bool visible) => root.SetActive(visible);
+        // --- Aim ----------------------------------------------------------------------------------
 
         ShipWeapon aimWeapon;
         Camera aimCamera;
-        Image aimCursor;
+        float hitMarkerLeft;
 
         /// <summary>Show a cursor on screen where this weapon's shots will go.</summary>
         public void ShowAim(ShipWeapon weapon, Camera camera)
         {
             aimWeapon = weapon;
             aimCamera = camera;
-            if (aimCursor) return;
-            var rect = UI.Rect("Aim Cursor", root.transform, Vector2.zero, Vector2.zero);
-            rect.sizeDelta = new Vector2(40f, 40f);
-            aimCursor = rect.gameObject.AddComponent<Image>();
-            aimCursor.sprite = AimSprite();
-            aimCursor.color = Palette.LEDGreen;
-            aimCursor.raycastTarget = false;
-
-            var markRect = UI.Rect("Hit Marker", rect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
-            markRect.sizeDelta = new Vector2(46f, 46f);
-            hitMarker = markRect.gameObject.AddComponent<Image>();
-            hitMarker.sprite = HitSprite();
-            hitMarker.raycastTarget = false;
-            hitMarker.enabled = false;
-
-            // The streak ring: a thin circle around the cursor that fills like a clock hand.
-            var ringRect = UI.Rect("Streak Ring", rect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
-            ringRect.sizeDelta = new Vector2(64f, 64f);
-            streakRing = ringRect.gameObject.AddComponent<Image>();
-            streakRing.sprite = RingSprite();
-            streakRing.type = Image.Type.Filled;
-            streakRing.fillMethod = Image.FillMethod.Radial360;
-            streakRing.fillOrigin = (int)Image.Origin360.Top;
-            streakRing.fillClockwise = true;
-            streakRing.raycastTarget = false;
-            streakRing.enabled = false;
-
             weapon.LandedHit += _ => ShowHit(Color.white, 0.1f);
             weapon.Destroyed += _ => ShowHit(Palette.Blush, 0.3f);
+        }
+
+        void ShowHit(Color color, float seconds)
+        {
+            if (!hitMarker) return;
+            hitMarker.color = color;
+            hitMarker.enabled = true;
+            hitMarkerLeft = seconds;
+        }
+
+        /// <summary>The cursor sits where shots will land; it's red when they'll hit something.</summary>
+        void UpdateAim()
+        {
+            if (!aimCursor || !aimWeapon) return;
+            Vector3 screen = aimCamera.WorldToScreenPoint(aimWeapon.Aim(out var target));
+            aimCursor.enabled = screen.z > 0f && !FloatingTv.Covers(screen); // mid-flip it can swing behind the camera; hidden behind the menu
+            aimCursor.rectTransform.position = new Vector3(screen.x, screen.y, 0f);
+            aimCursor.color = target ? aimOnTarget : aimColor;
+
+            if (hitMarker && hitMarkerLeft > 0f)
+            {
+                hitMarkerLeft -= Time.deltaTime;
+                if (hitMarkerLeft <= 0f) hitMarker.enabled = false;
+            }
         }
 
         // --- Getting hit ----------------------------------------------------------------------------
 
         Damageable yourHealth;
-        RawImage hurtGlow;
         float hurtFlash;
         Color flashColor = Palette.Blush;
 
-        /// <summary>
-        /// Show your ship's damage without numbers: the screen's edges flash red with each hit, and stay faintly red
-        /// while your health is low.
-        /// </summary>
+        /// <summary>Show your ship's damage without numbers: the edges flash red with each hit, and stay faintly red while health is low.</summary>
         public void TrackHealth(Damageable health)
         {
             yourHealth = health;
-            if (!hurtGlow)
-            {
-                var rect = UI.Rect("Hurt Glow", root.transform, Vector2.zero, Vector2.one);
-                rect.SetAsFirstSibling(); // under everything else
-                hurtGlow = rect.gameObject.AddComponent<RawImage>();
-                hurtGlow.texture = HurtTexture();
-                hurtGlow.raycastTarget = false;
-                hurtGlow.color = Color.clear;
-            }
             health.Damaged += (amount, _) =>
             {
                 flashColor = Palette.Blush;
@@ -114,7 +104,7 @@ namespace SpaceCowboy
             };
         }
 
-        /// <summary>The screen's edges flash this color for a moment (a race power-up: what you got, no words).</summary>
+        /// <summary>The screen's edges flash this color for a moment (a race power-up).</summary>
         public void FlashEdges(Color color)
         {
             flashColor = color;
@@ -134,33 +124,28 @@ namespace SpaceCowboy
             hurtGlow.enabled = alpha > 0.01f;
         }
 
-        static Texture2D hurtTexture;
+        // --- The heat ring -----------------------------------------------------------------------
 
-        /// <summary>Clear in the middle, solid at the edges.</summary>
-        static Texture2D HurtTexture()
+        /// <summary>The guns' heat around the cursor: cool teal to hot red, flashing when overheated.</summary>
+        void UpdateHeatRing()
         {
-            if (hurtTexture) return hurtTexture;
-            var p = new TexturePainter(128, 72, Color.clear);
-            p.Shade((u, v) =>
-            {
-                float d = Mathf.Sqrt(((u - 0.5f) * (u - 0.5f) + (v - 0.5f) * (v - 0.5f)) * 2f);
-                float a = Mathf.Clamp01((d - 0.55f) / 0.45f);
-                return new Color(1f, 1f, 1f, a * a);
-            });
-            return hurtTexture = p.ToTexture();
+            if (!heatRing) return;
+            float heat = aimWeapon ? aimWeapon.Heat : 0f;
+            heatRing.enabled = aimCursor && aimCursor.enabled && heat > 0.001f;
+            if (!heatRing.enabled) return;
+            heatRing.fillAmount = heat;
+            Color color = Color.Lerp(Palette.TealGlow, Palette.Blush, heat * heat);
+            if (aimWeapon.Overheated) color.a = 0.35f + 0.65f * (0.5f + 0.5f * Mathf.Sin(Time.time * 20f));
+            heatRing.color = color;
         }
 
         // --- The streak ring ---------------------------------------------------------------------
 
-        Image streakRing;
         float ringFill, ringNudge = -1f;
         Color ringColor;
         bool ringPulse;
 
-        /// <summary>
-        /// The ring around the cursor: how full (0 to 1), its color, and whether it pulses (special ready).
-        /// fill 0 hides it.
-        /// </summary>
+        /// <summary>How full the ring is (0 to 1), its color, and whether it pulses (special ready).</summary>
         public void SetStreakRing(float fill, Color color, bool pulse)
         {
             ringFill = fill;
@@ -196,55 +181,22 @@ namespace SpaceCowboy
             streakRing.rectTransform.localScale = Vector3.one * scale;
         }
 
-        /// <summary>A thin circle, for the streak ring.</summary>
-        static Sprite RingSprite()
-        {
-            const int size = 128;
-            var p = new TexturePainter(size, size, Color.clear);
-            p.Stroke(TexturePainter.Ellipse(new Vector2(size / 2f, size / 2f), new Vector2(58f, 58f)), 5f, Color.white);
-            return p.ToSprite();
-        }
+        // --- Score, clock and big text --------------------------------------------------------------
 
-        // --- Score and clock ------------------------------------------------------------------------
-
-        TextMeshProUGUI score, timer;
+        static readonly string AmberHex = ColorUtility.ToHtmlStringRGB(Palette.Amber);
+        static readonly string AmberDimHex = ColorUtility.ToHtmlStringRGB(Palette.AmberDim);
         float scorePunch;
         bool timerBlinks;
 
-        /// <summary>
-        /// The score at the top: yours, then theirs (the other team, or the best rival in free for all).
-        /// All amber like the rest of the HUD: yours bright, theirs dim. It swells for a moment when it changes.
-        /// </summary>
+        /// <summary>The score at the top: yours, then theirs (the other team, or the best rival in free for all).</summary>
         public void ShowScore(int yours, int theirs) =>
             SetScoreText($"<color=#{AmberHex}>{yours}</color>  <color=#{AmberDimHex}>{theirs}</color>");
 
-        /// <summary>A race: your place out of how many (bright, then dim), and the lap under it.</summary>
+        /// <summary>A race: your place out of how many, and the lap under it.</summary>
         public void ShowRace(int place, int racers, int lap, int laps)
         {
             SetScoreText($"<color=#{AmberHex}>{place}</color><color=#{AmberDimHex}>/{racers}</color>");
             SetTimer($"LAP {lap}/{laps}", Palette.AmberDim);
-        }
-
-        /// <summary>The countdown before a race: 3, 2, 1, each swelling as it appears.</summary>
-        TextMeshProUGUI bigText, bigShadow;
-
-        /// <summary>Big words in the middle of the screen (the 3-2-1 before play, GO!). Empty hides them.</summary>
-        public void ShowBigText(string text)
-        {
-            if (!bigText)
-            {
-                bigShadow = UI.Text("Big Text Shadow", root.transform, "", 140f, Palette.Red);
-                bigText = UI.Text("Big Text", root.transform, "", 140f, Palette.Yellow);
-                foreach (var t in new[] { bigShadow, bigText })
-                {
-                    t.font = Fonts.Condensed;
-                    t.alignment = TextAlignmentOptions.Center;
-                    t.raycastTarget = false;
-                }
-                bigText.rectTransform.anchoredPosition = new Vector2(0f, 170f); // above the ship
-                bigShadow.rectTransform.anchoredPosition = new Vector2(5f, 165f);
-            }
-            bigText.text = bigShadow.text = text;
         }
 
         public void ShowCountdown(int seconds)
@@ -253,33 +205,25 @@ namespace SpaceCowboy
             SetTimer("", Palette.Amber);
         }
 
+        /// <summary>Big words in the middle of the screen (the 3-2-1 before play, GO!).</summary>
+        public void ShowBigText(string text)
+        {
+            if (bigText) bigText.text = text;
+            if (bigShadow) bigShadow.text = text;
+        }
+
         void SetScoreText(string text)
         {
-            if (!score)
-            {
-                score = UI.Text("Score", root.transform, "", 34f, Color.white);
-                score.font = Fonts.Lcd;
-                score.alignment = TextAlignmentOptions.Top;
-                score.rectTransform.offsetMax = new Vector2(0f, -18f);
-            }
+            if (!score) return;
             score.gameObject.SetActive(true);
             if (score.text != text && !string.IsNullOrEmpty(score.text)) scorePunch = 0.4f;
             score.text = text;
         }
 
-        static readonly string AmberHex = ColorUtility.ToHtmlStringRGB(Palette.Amber);
-        static readonly string AmberDimHex = ColorUtility.ToHtmlStringRGB(Palette.AmberDim);
-
-        /// <summary>The match clock, under the score. Empty hides it. blink: it flashes (sudden death).</summary>
+        /// <summary>The match clock, under the score.</summary>
         public void SetTimer(string text, Color color, bool blink = false)
         {
-            if (!timer)
-            {
-                timer = UI.Text("Match Clock", root.transform, "", 22f, Palette.Amber);
-                timer.font = Fonts.Lcd;
-                timer.alignment = TextAlignmentOptions.Top;
-                timer.rectTransform.offsetMax = new Vector2(0f, -52f);
-            }
+            if (!timer) return;
             timer.text = text;
             timer.color = color;
             timerBlinks = blink;
@@ -297,30 +241,17 @@ namespace SpaceCowboy
 
         // --- Markers -------------------------------------------------------------------------------
 
-        Image objectiveMarker;
         Vector3? objectiveSpot;
-        readonly System.Collections.Generic.List<Image> markers = new();
-        static Sprite markerSprite;
+        readonly List<Image> markers = new();
 
-        /// <summary>Where to go next (capture the flag): a hollow amber diamond over that spot. null hides it.</summary>
-        public void SetObjective(Vector3? spot)
-        {
-            if (!objectiveMarker)
-            {
-                objectiveMarker = MakeMarker("Objective", 34f);
-                objectiveMarker.color = Palette.Amber;
-            }
-            objectiveSpot = spot;
-        }
+        /// <summary>Where to go next (capture the flag): a hollow diamond over that spot.</summary>
+        public void SetObjective(Vector3? spot) => objectiveSpot = spot;
 
-        /// <summary>
-        /// Diamonds on screen over these spots, seen through anything (the Spy's special). null clears them.
-        /// Spots behind you are pinned to the edge of the screen, so you know which way to turn.
-        /// </summary>
-        public void SetMarkers(System.Collections.Generic.List<Vector3> spots, Color color)
+        /// <summary>Diamonds on screen over these spots, seen through anything (the Spy's special).</summary>
+        public void SetMarkers(List<Vector3> spots, Color color)
         {
-            int count = spots == null || !aimCamera ? 0 : spots.Count;
-            while (markers.Count < count) markers.Add(MakeMarker("Marker", 28f));
+            int count = spots == null || !aimCamera || !markerTemplate ? 0 : spots.Count;
+            while (markers.Count < count) markers.Add(Instantiate(markerTemplate, markerTemplate.transform.parent));
             for (int i = 0; i < markers.Count; i++)
             {
                 bool on = i < count;
@@ -338,40 +269,18 @@ namespace SpaceCowboy
             if (objectiveMarker.enabled) PlaceOver(objectiveMarker, objectiveSpot.Value);
         }
 
-        Image MakeMarker(string name, float size)
-        {
-            var rect = UI.Rect(name, root.transform, Vector2.zero, Vector2.zero);
-            rect.sizeDelta = new Vector2(size, size);
-            var image = rect.gameObject.AddComponent<Image>();
-            image.sprite = MarkerSprite();
-            image.raycastTarget = false;
-            return image;
-        }
-
         /// <summary>Put a marker over a spot in the world; a spot behind you is pinned to the screen's edge.</summary>
         void PlaceOver(Image marker, Vector3 spot)
         {
+            Rect view = aimCamera.pixelRect;
             Vector3 screen = aimCamera.WorldToScreenPoint(spot);
-            if (screen.z < 0f) screen = new Vector3(Screen.width - screen.x, screen.y < Screen.height / 2f ? 0f : Screen.height, 0f);
-            screen.x = Mathf.Clamp(screen.x, 20f, Screen.width - 20f);
-            screen.y = Mathf.Clamp(screen.y, 20f, Screen.height - 20f);
+            if (screen.z < 0f) screen = new Vector3(view.xMin + view.xMax - screen.x, screen.y < view.center.y ? view.yMin : view.yMax, 0f);
+            screen.x = Mathf.Clamp(screen.x, view.xMin + 20f, view.xMax - 20f);
+            screen.y = Mathf.Clamp(screen.y, view.yMin + 20f, view.yMax - 20f);
             marker.rectTransform.position = new Vector3(screen.x, screen.y, 0f);
         }
 
-        /// <summary>A hollow diamond.</summary>
-        static Sprite MarkerSprite()
-        {
-            if (markerSprite) return markerSprite;
-            var p = new TexturePainter(64, 64, Color.clear);
-            p.Fill(p.Polygon(0.5f, 0.05f, 0.95f, 0.5f, 0.5f, 0.95f, 0.05f, 0.5f), Color.white);
-            p.Fill(p.Polygon(0.5f, 0.3f, 0.7f, 0.5f, 0.5f, 0.7f, 0.3f, 0.5f), Color.clear);
-            return markerSprite = p.ToSprite();
-        }
-
         // --- Matches ---------------------------------------------------------------------------
-
-        /// <summary>The end-of-match screen.</summary>
-        public ResultsPanel Results { get; private set; }
 
         /// <summary>Clear everything a match put on screen.</summary>
         public void HideMatch()
@@ -381,10 +290,7 @@ namespace SpaceCowboy
             objectiveSpot = null;
             SetStreakRing(0f, Color.white, false);
             SetMarkers(null, Color.white);
-            Results.Hide();
         }
-
-        // --- Every frame ---------------------------------------------------------------------------
 
         void LateUpdate()
         {
@@ -393,159 +299,7 @@ namespace SpaceCowboy
             UpdateStreakRing();
             UpdateHurtGlow();
             UpdateAim();
-        }
-
-        Image hitMarker;
-        float hitMarkerLeft;
-
-        void ShowHit(Color color, float seconds)
-        {
-            hitMarker.color = color;
-            hitMarker.enabled = true;
-            hitMarkerLeft = seconds;
-        }
-
-        /// <summary>The cursor sits where shots will land; it's red when they'll hit something.</summary>
-        void UpdateAim()
-        {
-            if (!aimCursor || !aimWeapon) return;
-            Vector3 screen = aimCamera.WorldToScreenPoint(aimWeapon.Aim(out var target));
-            aimCursor.enabled = screen.z > 0f; // mid-flip it can swing behind the camera
-            aimCursor.rectTransform.position = new Vector3(screen.x, screen.y, 0f);
-            aimCursor.color = target ? Palette.Blush : Palette.LEDGreen;
-
-            if (hitMarkerLeft > 0f)
-            {
-                hitMarkerLeft -= Time.deltaTime;
-                if (hitMarkerLeft <= 0f) hitMarker.enabled = false;
-            }
-        }
-
-        /// <summary>Four short diagonal strokes around the cursor.</summary>
-        static Sprite HitSprite()
-        {
-            const int size = 120;
-            var p = new TexturePainter(size, size, Color.clear);
-            var c = new Vector2(size / 2f, size / 2f);
-            foreach (var d in new[] { new Vector2(1, 1), new Vector2(1, -1), new Vector2(-1, 1), new Vector2(-1, -1) })
-                p.Stroke(new System.Collections.Generic.List<Vector2> { c + d * 22f, c + d * 40f }, 7f, Color.white);
-            return p.ToSprite();
-        }
-
-        /// <summary>A ring with four inward ticks and a center dot, like an LED gunsight.</summary>
-        static Sprite AimSprite()
-        {
-            const int size = 120;
-            var p = new TexturePainter(size, size, Color.clear);
-            var c = new Vector2(size / 2f, size / 2f);
-            p.Stroke(TexturePainter.Ellipse(c, new Vector2(44f, 44f)), 6f, Color.white);
-            foreach (var d in new[] { Vector2.up, Vector2.down, Vector2.left, Vector2.right })
-                p.Stroke(new System.Collections.Generic.List<Vector2> { c + d * 58f, c + d * 30f }, 6f, Color.white);
-            p.Fill(TexturePainter.Ellipse(c, new Vector2(6f, 6f)), Color.white);
-            return p.ToSprite();
-        }
-    }
-
-    /// <summary>Small helpers for building uGUI from code.</summary>
-    public static class UI
-    {
-        public static RectTransform Rect(string name, Transform parent, Vector2 anchorMin, Vector2 anchorMax)
-        {
-            var go = new GameObject(name, typeof(RectTransform));
-            var rect = (RectTransform)go.transform;
-            rect.SetParent(parent, false);
-            rect.anchorMin = anchorMin;
-            rect.anchorMax = anchorMax;
-            rect.offsetMin = rect.offsetMax = Vector2.zero;
-            return rect;
-        }
-
-        static readonly System.Collections.Generic.Dictionary<int, Sprite> rounded = new();
-
-        /// <summary>A rounded rectangle (white, tinted by the Image), 9-sliced so it stretches to any size.
-        /// Drawn at twice the size for crisp corners (hence pixelsPerUnitMultiplier = 2 where it's used).</summary>
-        public static Sprite Rounded(float radius)
-        {
-            int r = Mathf.Max(1, Mathf.RoundToInt(radius * 2f));
-            if (rounded.TryGetValue(r, out var sprite) && sprite) return sprite;
-            int size = r * 2 + 4;
-            var p = new TexturePainter(size, size, Color.clear);
-            p.Fill(RoundedOutline(new UnityEngine.Rect(0, 0, size, size), r), Color.white);
-            sprite = p.ToSprite(r + 1);
-            rounded[r] = sprite;
-            return sprite;
-        }
-
-        static System.Collections.Generic.List<Vector2> RoundedOutline(UnityEngine.Rect box, float r)
-        {
-            var points = new System.Collections.Generic.List<Vector2>();
-            Vector2[] corners = { new(box.xMax - r, box.yMin + r), new(box.xMax - r, box.yMax - r), new(box.xMin + r, box.yMax - r), new(box.xMin + r, box.yMin + r) };
-            for (int c = 0; c < 4; c++)
-            for (int i = 0; i <= 6; i++)
-            {
-                float a = (c - 1 + i / 6f) * Mathf.PI / 2f;
-                points.Add(corners[c] + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r);
-            }
-            return points;
-        }
-
-        /// <summary>A filled box with rounded corners and an optional solid border.</summary>
-        public static void Box(RectTransform rect, Color fill, float radius, Color border, float borderWidth)
-        {
-            var image = rect.gameObject.AddComponent<Image>();
-            image.sprite = Rounded(radius);
-            image.type = Image.Type.Sliced;
-            image.pixelsPerUnitMultiplier = 2f;
-            image.color = fill;
-            if (borderWidth <= 0f) return;
-            // The border: four thin strips along the edges.
-            foreach (var (min, max, size, pos) in new[]
-            {
-                (new Vector2(0, 1), new Vector2(1, 1), new Vector2(-2 * radius, borderWidth), new Vector2(0, -borderWidth / 2f)),
-                (new Vector2(0, 0), new Vector2(1, 0), new Vector2(-2 * radius, borderWidth), new Vector2(0, borderWidth / 2f)),
-                (new Vector2(0, 0), new Vector2(0, 1), new Vector2(borderWidth, -2 * radius), new Vector2(borderWidth / 2f, 0)),
-                (new Vector2(1, 0), new Vector2(1, 1), new Vector2(borderWidth, -2 * radius), new Vector2(-borderWidth / 2f, 0)),
-            })
-            {
-                var strip = Rect("Border", rect, min, max);
-                strip.sizeDelta = size;
-                strip.anchoredPosition = pos;
-                var img = strip.gameObject.AddComponent<Image>();
-                img.color = border;
-                img.raycastTarget = false;
-            }
-        }
-
-        /// <summary>Run action when the mouse does this to the object (enters it, clicks it, drags on it...).</summary>
-        public static void On(GameObject target, EventTriggerType type, System.Action<BaseEventData> action)
-        {
-            var trigger = target.GetComponent<EventTrigger>();
-            if (!trigger) trigger = target.AddComponent<EventTrigger>();
-            var entry = new EventTrigger.Entry { eventID = type };
-            entry.callback.AddListener(data => action(data));
-            trigger.triggers.Add(entry);
-        }
-
-        public static void On(Component target, EventTriggerType type, System.Action<BaseEventData> action) => On(target.gameObject, type, action);
-
-        /// <summary>The usual pair for a menu choice: hovering selects it, clicking chooses it.</summary>
-        public static void Choosable(GameObject target, System.Action select, System.Action choose)
-        {
-            On(target, EventTriggerType.PointerEnter, _ => select());
-            On(target, EventTriggerType.PointerClick, _ => choose());
-        }
-
-        public static TextMeshProUGUI Text(string name, Transform parent, string text, float size, Color color, FontStyles style = FontStyles.Normal)
-        {
-            var rect = Rect(name, parent, Vector2.zero, Vector2.one);
-            var tmp = rect.gameObject.AddComponent<TextMeshProUGUI>();
-            tmp.text = text;
-            tmp.fontSize = size;
-            tmp.color = color;
-            tmp.fontStyle = style;
-            tmp.textWrappingMode = TextWrappingModes.NoWrap;
-            tmp.raycastTarget = false;
-            return tmp;
+            UpdateHeatRing();
         }
     }
 }

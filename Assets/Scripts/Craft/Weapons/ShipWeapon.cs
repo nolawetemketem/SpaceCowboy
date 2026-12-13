@@ -3,14 +3,7 @@ using UnityEngine;
 
 namespace SpaceCowboy
 {
-    /// <summary>
-    /// A gun you can put on any ship. Each ship gets its own numbers here, so a heavy ship can fire slow,
-    /// hard shots and a light one quick, weak ones. Bullets leave the barrels and meet at the aim point
-    /// straight ahead of the nose, which is what the HUD's cursor shows.
-    ///
-    /// A player's ship fires from its CraftInput. Anything else (an AI ship, an online player)
-    /// just sets triggerHeld, so the same gun works for every ship.
-    /// </summary>
+    /// <summary>A gun you can put on any ship.</summary>
     public class ShipWeapon : MonoBehaviour
     {
         /// <summary>Bullets aim no closer than this, so they don't splay outward when something is right in front.</summary>
@@ -19,7 +12,7 @@ namespace SpaceCowboy
         [Header("Firing")]
         [Tooltip("Shots per second while the trigger is held.")]
         public float fireRate = 10f;
-        [Tooltip("Units per second. Well above the ship's top speed, so shots land where the cursor is.")]
+        [Tooltip("Units per second.")]
         public float bulletSpeed = 650f;
         [Tooltip("How far a shot travels before it disappears.")]
         public float range = 900f;
@@ -27,30 +20,27 @@ namespace SpaceCowboy
         public float damage = 10f;
         [Tooltip("How hard a shot shoves what it hits (other ships).")]
         public float knockback = 0.6f;
-        [Tooltip("Random inaccuracy, in degrees. 0 = every shot goes exactly to the cursor.")]
+        [Tooltip("Random inaccuracy, in degrees.")]
         public float spread = 0.35f;
 
+        [Header("Heat")]
+        [Tooltip("Seconds of holding fire before the guns overheat.")]
+        public float heatLimit = 7f;
+        [Tooltip("Seconds to cool from overheated back to cold while not firing.")]
+        public float coolTime = 3f;
+        [Tooltip("Overheating forces the guns to stop for this many seconds; after that you can fire again at any point while they cool.")]
+        public float overheatPause = 1.5f;
+
         [Header("Look")]
-        [Tooltip("The laser's color. Its core always burns white.")]
-        public Color bulletColor = Palette.Amber;
-        [Tooltip("How long each laser bolt is.")]
-        public float bulletLength = 14f;
-        [Tooltip("How wide the bolt's glow is.")]
-        public float glowWidth = 2.6f;
-        [Tooltip("How bright the bolt is.")]
-        public float brightness = 2f;
-        [Tooltip("How rich the glow's color is. 1 = the color as picked; higher = deeper and less washed out.")]
-        [Range(1f, 3f)] public float saturation = 1.6f;
-        [Tooltip("Each bolt lights up the ground and ships it passes, this far around it. 0 = no light.")]
-        public float lightRange = 16f;
-        public float lightIntensity = 4f;
+        [Tooltip("The bolt it fires: its mesh, material and light.")]
+        public Projectile boltPrefab;
 
         [Header("Barrels")]
         [Tooltip("Where shots come from; they take turns. Leave empty for two barrels at the front of the ship's collider, " +
                  "so any ship model works without setup.")]
         public Transform[] muzzles;
 
-        [Tooltip("True fires. A ship with a CraftInput sets this itself; anything else can set it from code.")]
+        [Tooltip("True fires.")]
         public bool triggerHeld;
 
         Rigidbody body;
@@ -61,8 +51,13 @@ namespace SpaceCowboy
         int nextBarrel;
         float cooldown;
         Transform bulletRoot;
-        Material bulletMaterial;
         readonly Stack<Projectile> spare = new();
+        float lockedFor; // seconds left of the forced stop after overheating
+
+        /// <summary>How hot the guns are: 0 cold, 1 overheated.</summary>
+        public float Heat { get; private set; }
+        /// <summary>Overheated: the guns can't fire until the forced stop is over.</summary>
+        public bool Overheated => lockedFor > 0f;
 
         void Awake()
         {
@@ -76,8 +71,20 @@ namespace SpaceCowboy
         {
             if (input) triggerHeld = input.FireHeld && (!craft || craft.controlsEnabled);
 
-            cooldown -= Time.deltaTime;
-            if (!triggerHeld)
+            // Holding fire heats the guns; letting go cools them. Full heat forces a stop.
+            float dt = Time.deltaTime;
+            lockedFor = Mathf.Max(0f, lockedFor - dt);
+            bool firing = triggerHeld && lockedFor <= 0f;
+            if (firing && (Heat += dt / Mathf.Max(heatLimit, 0.01f)) >= 1f)
+            {
+                Heat = 1f;
+                lockedFor = overheatPause;
+                firing = false;
+            }
+            else if (!firing) Heat = Mathf.Max(0f, Heat - dt / Mathf.Max(coolTime, 0.01f));
+
+            cooldown -= dt;
+            if (!firing)
             {
                 cooldown = Mathf.Max(cooldown, 0f);
                 return;
@@ -103,10 +110,7 @@ namespace SpaceCowboy
             if (target.IsDead) Destroyed?.Invoke(target);
         }
 
-        /// <summary>
-        /// Where shots are headed: the first thing straight ahead of the nose, or the end of their range.
-        /// target is what's there, if it can be shot (the HUD turns the cursor red over it).
-        /// </summary>
+        /// <summary>Where shots are headed: the first thing straight ahead of the nose, or the end of their range.</summary>
         public Vector3 Aim(out Damageable target)
         {
             Vector3 from = Centre;
@@ -122,6 +126,7 @@ namespace SpaceCowboy
 
         void Fire()
         {
+            if (!boltPrefab) return;
             Vector3 muzzle = NextMuzzle();
             Vector3 direction = (Aim(out _) - muzzle).normalized;
             Vector2 miss = Random.insideUnitCircle * Mathf.Tan(spread * Mathf.Deg2Rad);
@@ -163,48 +168,7 @@ namespace SpaceCowboy
         Projectile MakeBullet()
         {
             if (!bulletRoot) bulletRoot = new GameObject(name + " Bullets").transform;
-            if (!bulletMaterial)
-            {
-                bulletMaterial = new Material(Shader.Find("SpaceCowboy/Laser"));
-                bulletMaterial.SetColor("_LaserColor", bulletColor);
-                bulletMaterial.SetFloat("_Width", glowWidth);
-                bulletMaterial.SetFloat("_Intensity", brightness);
-                bulletMaterial.SetFloat("_Saturation", saturation);
-            }
-
-            var go = new GameObject("Laser Bolt");
-            go.transform.SetParent(bulletRoot, false);
-            go.AddComponent<MeshFilter>().sharedMesh = BoltMesh();
-            var look = go.AddComponent<MeshRenderer>();
-            look.sharedMaterial = bulletMaterial;
-            look.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            look.receiveShadows = false;
-
-            if (lightRange > 0f)
-            {
-                var glow = go.AddComponent<Light>();
-                glow.type = LightType.Point;
-                glow.color = bulletColor;
-                glow.range = lightRange;
-                glow.intensity = lightIntensity;
-                glow.shadows = LightShadows.None;
-            }
-            return go.AddComponent<Projectile>();
-        }
-
-        static Mesh boltMesh;
-
-        /// <summary>Four corners from the tail (z = -1) to the head (z = 0). The laser shader builds the camera-facing card from them.</summary>
-        public static Mesh BoltMesh()
-        {
-            if (boltMesh) return boltMesh;
-            boltMesh = new Mesh { name = "Laser Bolt" };
-            boltMesh.vertices = new[] { new Vector3(0, 0, -1), new Vector3(0, 0, -1), new Vector3(0, 0, 0), new Vector3(0, 0, 0) };
-            boltMesh.uv = new[] { new Vector2(-1, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(-1, 1) };
-            boltMesh.triangles = new[] { 0, 1, 2, 0, 2, 3 };
-            // The strip is spread out in the shader, so give it a box big enough to never be culled by mistake.
-            boltMesh.bounds = new Bounds(new Vector3(0, 0, -0.5f), new Vector3(8f, 8f, 2f));
-            return boltMesh;
+            return Instantiate(boltPrefab, bulletRoot);
         }
 
         /// <summary>A bullet that's done goes back to be reused.</summary>

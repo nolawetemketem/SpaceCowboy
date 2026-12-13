@@ -3,12 +3,7 @@ using UnityEngine;
 
 namespace SpaceCowboy
 {
-    /// <summary>
-    /// Cuts a ship part's mesh into jagged chunks, whatever its shape, so any ship model can break apart.
-    /// Each chunk is a piece of the hull's skin, painted on both sides so it looks like a torn plate.
-    /// Results are remembered, so every ship with the same model shares the same chunks.
-    /// The model needs Read/Write turned on in its import settings; without it, Split returns null.
-    /// </summary>
+    /// <summary>Cuts a ship part's mesh into jagged chunks, whatever its shape, so any ship model can break apart.</summary>
     public static class ShipShatter
     {
         public struct Chunk

@@ -2,11 +2,7 @@ using UnityEngine;
 
 namespace SpaceCowboy
 {
-    /// <summary>
-    /// The Fighter's engines, like FighterAnimations2 but driven by the shared controls, so a controller
-    /// works too: braking/reversing opens the engines; analog input gives a partial opening. The wings
-    /// stay still on turns, like a real jet's. Purely visual: physics is untouched.
-    /// </summary>
+    /// <summary>Opens the Fighter's engines when braking or reversing.</summary>
     public class FighterAnimator : MonoBehaviour
     {
         public Transform topEngine;

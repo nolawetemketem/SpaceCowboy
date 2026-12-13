@@ -4,25 +4,15 @@ using UnityEngine;
 
 namespace SpaceCowboy
 {
-    /// <summary>
-    /// Destroying and bringing back a ship, for any ship model:
-    ///   1. Health runs out: the ship vanishes and a Wreck takes its place (pieces burst, fall, disintegrate).
-    ///   2. WreckGone: whoever owns the ship moves it to its respawn spot and calls Materialize.
-    ///   3. An LED wireframe of the ship traces itself along the model's edges, corner to corner,
-    ///      a faint glow fills in the surface, and the real ship takes over as the grid fades.
-    ///      The ship can fly again from the moment this starts; it just can't be hurt until it's solid.
-    ///   4. Materialized: the ship has full health and can be hit again.
-    /// </summary>
+    /// <summary>Destroying and bringing back a ship, for any ship model: 1.</summary>
     [RequireComponent(typeof(Damageable))]
     public class ShipDestruction : MonoBehaviour
     {
         [Header("Breaking apart")]
         [Tooltip("About how many pieces the ship breaks into.")]
         public int pieces = 28;
-        [Tooltip("How hard the pieces fly apart. 1 = normal.")]
+        [Tooltip("How hard the pieces fly apart.")]
         public float burstStrength = 1f;
-        [Tooltip("How fast the pieces fall.")]
-        public float fallGravity = 60f;
 
         [Header("Disintegrating")]
         [Tooltip("About how long a piece lies on the ground before it disintegrates.")]
@@ -40,14 +30,21 @@ namespace SpaceCowboy
         [Tooltip("How thick the grid's lines are, as a share of the ship's size.")]
         public float lineThickness = 0.0035f;
 
-        public Color hologramColor = Palette.LEDGreen;
+        [Header("Look")]
+        [Tooltip("The see-through fill (SpaceCowboy/Hologram); its color tints the whole return.")]
+        public Material hologram;
+        [Tooltip("The grid's lines (SpaceCowboy/Wireframe).")]
+        public Material wire;
+        [Tooltip("A white sphere that pops when the ship blows up.")]
+        public GameObject explosionFlash;
+
+        public Color HologramColor => hologram ? hologram.GetColor(HoloColorId) : Palette.LEDGreen;
 
         static readonly int RevealId = Shader.PropertyToID("_Reveal");
         static readonly int SweepAmountId = Shader.PropertyToID("_SweepAmount");
         static readonly int HoloColorId = Shader.PropertyToID("_HoloColor");
         static readonly int ProgressId = Shader.PropertyToID("_Progress");
         static readonly int FadeId = Shader.PropertyToID("_Fade");
-        static readonly int WireColorId = Shader.PropertyToID("_WireColor");
         const float SolidAt = 0.84f; // the share of the time when the real ship takes over
 
         /// <summary>The last piece of the wreck has disintegrated: time to move the ship and call Materialize.</summary>
@@ -58,8 +55,7 @@ namespace SpaceCowboy
         /// <summary>True from the explosion until the ship is solid again.</summary>
         public bool Wrecked { get; private set; }
 
-        /// <summary>True while the hologram is drawing itself back in. The ship can already fly (and bump into
-        /// things), but it can't be hurt until it's solid.</summary>
+        /// <summary>True while the hologram is drawing itself back in.</summary>
         public bool Returning => projecting;
 
         readonly List<Renderer> parts = new();
@@ -79,7 +75,7 @@ namespace SpaceCowboy
         bool projecting, showingSolid = true;
         float projected;
 
-        /// <summary>Call once, after the ship's model and colliders are in place. The model is the object holding the ship's visible parts.</summary>
+        /// <summary>Call once, after the ship's model and colliders are in place.</summary>
         public void Setup(Transform model)
         {
             health = GetComponent<Damageable>();
@@ -119,7 +115,6 @@ namespace SpaceCowboy
             // Everything else the explosion and the return need is made now too, so neither one stalls the game.
             BuildProjection();
             ShipFx.Prewarm();
-            Wreck.Prewarm();
         }
 
         /// <summary>The mesh a renderer draws, if it draws one.</summary>
@@ -153,7 +148,7 @@ namespace SpaceCowboy
             Hold(true);
         }
 
-        /// <summary>Project the ship back into the world wherever it is now. It can't be hit until it's solid.</summary>
+        /// <summary>Project the ship back into the world wherever it is now.</summary>
         public void Materialize()
         {
             if (!Wrecked || projecting) return;
@@ -176,7 +171,7 @@ namespace SpaceCowboy
             }
             ShowSolid(false);
             SetVisible(true);
-            // Fly free while it plays: no waiting on the animation. Health stays at zero until it's solid, so nothing can hit it.
+            // Fly free while it plays: no waiting on the animation.
             SetCollidersOn(true);
             Hold(false);
 
@@ -186,9 +181,8 @@ namespace SpaceCowboy
 
         void BuildProjection()
         {
-            projection = Palette.Hologram(hologramColor);
-            wireMaterial = new Material(Shader.Find("SpaceCowboy/Wireframe"));
-            wireMaterial.SetColor(WireColorId, hologramColor);
+            projection = new Material(hologram);
+            wireMaterial = new Material(wire);
             // The grid starts from the middle of the ship's underside.
             Vector3 start = modelBounds.center - Vector3.up * modelBounds.extents.y;
             wires = ShipWireframe.Build(transform, parts, start, modelBounds.size.magnitude * lineThickness, wireMaterial);
@@ -200,15 +194,15 @@ namespace SpaceCowboy
             projected += Time.deltaTime;
             float f = projected / materializeSeconds;
 
-            // 1. The grid draws itself along the ship's edges, quick at first and easing in at the end.
+            // 1.
             float trace = Mathf.Clamp01(f / traceShare);
             wireMaterial.SetFloat(ProgressId, 1f - (1f - trace) * (1f - trace));
 
-            // 2. Near the end of the drawing, a faint glow fills in between the lines.
+            // 2.
             float fill = Mathf.Clamp01((f - traceShare * 0.8f) / (SolidAt - traceShare * 0.8f));
             SetFillGlow(fill * 0.45f);
 
-            // 3. The real ship takes over with a burst of light, and the grid fades off it.
+            // 3.
             if (f >= SolidAt)
             {
                 if (!burst) BecomeSolid();
@@ -219,7 +213,7 @@ namespace SpaceCowboy
 
         void SetFillGlow(float alpha)
         {
-            Color c = hologramColor;
+            Color c = HologramColor;
             c.a = alpha;
             projection.SetColor(HoloColorId, c);
         }
@@ -238,7 +232,7 @@ namespace SpaceCowboy
             // Vector3 centre = transform.TransformPoint(modelBounds.center);
             // for (int i = 0; i < 40; i++)
             //     ShipFx.Emit(centre, UnityEngine.Random.onUnitSphere * (size * UnityEngine.Random.Range(2f, 5f)),
-            //         size * UnityEngine.Random.Range(0.012f, 0.03f), UnityEngine.Random.Range(0.25f, 0.55f), hologramColor);
+            //         size * UnityEngine.Random.Range(0.012f, 0.03f), UnityEngine.Random.Range(0.25f, 0.55f), HologramColor);
         }
 
         void FinishMaterializing()

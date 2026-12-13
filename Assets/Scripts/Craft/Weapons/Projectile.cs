@@ -2,12 +2,12 @@ using UnityEngine;
 
 namespace SpaceCowboy
 {
-    /// <summary>
-    /// One bullet. It flies straight and checks the whole stretch it covers each frame,
-    /// so even a very fast shot can't skip through something thin.
-    /// </summary>
+    /// <summary>One bullet.</summary>
     public class Projectile : MonoBehaviour
     {
+        [Tooltip("How long the bolt is.")]
+        public float length = 14f;
+
         static readonly RaycastHit[] hits = new RaycastHit[16];
 
         ShipWeapon weapon;
@@ -49,7 +49,7 @@ namespace SpaceCowboy
         void Stretch()
         {
             float travelled = weapon.range - distanceLeft;
-            transform.localScale = new Vector3(1f, 1f, Mathf.Clamp(travelled, 0.5f, weapon.bulletLength));
+            transform.localScale = new Vector3(1f, 1f, Mathf.Clamp(travelled, 0.5f, length));
         }
 
         void Hit(RaycastHit hit)
@@ -66,15 +66,16 @@ namespace SpaceCowboy
             weapon.Return(this);
         }
 
-        /// <summary>The nearest solid thing along a line, skipping the ship that's shooting and invisible trigger zones.</summary>
+        /// <summary>The nearest solid thing along a line, skipping the ship that's shooting and invisible trigger zones (but not trigger targets).</summary>
         public static bool Cast(Vector3 from, Vector3 direction, float distance, Rigidbody shooter, out RaycastHit nearest)
         {
             nearest = default;
             bool found = false;
-            int count = Physics.RaycastNonAlloc(from, direction, hits, distance, ~0, QueryTriggerInteraction.Ignore);
+            int count = Physics.RaycastNonAlloc(from, direction, hits, distance, ~0, QueryTriggerInteraction.Collide);
             for (int i = 0; i < count; i++)
             {
                 if (shooter && hits[i].rigidbody == shooter) continue;
+                if (hits[i].collider.isTrigger && !hits[i].collider.TryGetComponent<Damageable>(out _)) continue;
                 if (found && hits[i].distance >= nearest.distance) continue;
                 nearest = hits[i];
                 found = true;

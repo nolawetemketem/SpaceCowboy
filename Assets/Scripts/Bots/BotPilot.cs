@@ -4,20 +4,12 @@ using UnityEngine;
 
 namespace SpaceCowboy
 {
-    /// <summary>
-    /// A computer pilot for the empty seats in a match. It flies its ship, picks the nearest enemy it can see,
-    /// chases it, leads its shots, and fires in bursts when its nose is on target. It keeps off the ground and walls,
-    /// breaks away instead of ramming, and patrols when there's nobody to fight.
-    ///
-    /// It doesn't use the player's flight model: the ship is kinematic and moved directly, turning at a fixed rate,
-    /// which is simpler and easy to tune. It can't see a Phantom ghost (its colliders are off while it's invisible).
-    /// The difficulty numbers are at the top.
-    /// </summary>
+    /// <summary>A computer pilot for the empty seats in a match.</summary>
     [RequireComponent(typeof(Rigidbody), typeof(ShipWeapon), typeof(Damageable))]
     public class BotPilot : MonoBehaviour
     {
         [Header("Flying")]
-        [Tooltip("Units per second, cruising. The player's top speed is 125.")]
+        [Tooltip("Units per second, cruising.")]
         public float cruiseSpeed = 95f;
         [Tooltip("Units per second while chasing someone far away.")]
         public float chaseSpeed = 118f;
@@ -25,6 +17,10 @@ namespace SpaceCowboy
         public float turnRate = 80f;
         [Tooltip("It stays at least this high above the ground.")]
         public float minHeight = 25f;
+        [Tooltip("Speed at which its wings fully hold it up against the map's gravity; slower, it sags.")]
+        public float liftSpeed = 60f;
+        [Tooltip("Its speed while its controls are jammed (a cyberattack): slow enough to sink.")]
+        public float jammedSpeed = 35f;
         const float ShipRadius = 5f; // about half the ship's width, for keeping it out of walls
 
         [Header("Fighting")]
@@ -39,18 +35,19 @@ namespace SpaceCowboy
         [Tooltip("Closer than this it breaks away rather than ramming.")]
         public float breakAwayDistance = 55f;
 
-        /// <summary>
-        /// In a race: the point to fly to next (the next gate). Set, it flies the course instead of hunting, and only
-        /// turns aside for a target that's nearly ahead anyway.
-        /// </summary>
-        public Func<Vector3> course;
+        [Tooltip("Wider cone and no bursts, for targets that don't dodge (a race's drones).")]
+        public bool quickTrigger;
+
+        /// <summary>Where to head (the next gate, a flag), or null to hunt. Set by the mode.</summary>
+        public Func<Vector3?> goal;
+        /// <summary>Everyone this pilot fights. Set by the Roster.</summary>
+        public Func<IEnumerable<Damageable>> enemies;
+        public ArenaMap map;
 
         Rigidbody body;
         ShipWeapon weapon;
-        float kickLeft, slowLeft;
+        float kickLeft, slowLeft, jamLeft, sink;
         Damageable health;
-        Func<IEnumerable<Damageable>> enemies;
-        ArenaMap map;
 
         Damageable target;
         Vector3 targetLastSeen, targetVelocity;
@@ -58,22 +55,15 @@ namespace SpaceCowboy
         float lookAgain, onTarget, burstClock, breakAwayLeft;
         Vector3 breakAwayDirection;
 
-        /// <summary>enemies: everyone this pilot fights. map: for keeping inside it.</summary>
-        public void Setup(Func<IEnumerable<Damageable>> whoToFight, ArenaMap arena)
+        void Awake()
         {
-            enemies = whoToFight;
-            map = arena;
             body = GetComponent<Rigidbody>();
             weapon = GetComponent<ShipWeapon>();
             health = GetComponent<Damageable>();
-            // Lasers stay the gun's default amber, like yours: one color for every shot in the game.
-            // A little weaker and less accurate than you, so a 1v1 is fair.
-            weapon.fireRate = 7f;
-            weapon.damage = 6f;
-            weapon.spread = 1.6f;
-            PickPatrolSpot();
             lookAgain = UnityEngine.Random.value * 0.5f;
         }
+
+        void Start() => PickPatrolSpot();
 
         void FixedUpdate()
         {
@@ -83,6 +73,7 @@ namespace SpaceCowboy
             {
                 weapon.triggerHeld = false;
                 target = null;
+                sink = jamLeft = 0f;
                 return;
             }
 
@@ -98,13 +89,23 @@ namespace SpaceCowboy
             Vector3 here = transform.position;
             float speed;
             Vector3 aimAt;
-            Vector3 wanted = course != null ? FollowCourse(here, out speed, out aimAt) : Steer(here, out speed, out aimAt);
+            Vector3? heading = goal?.Invoke();
+            Vector3 wanted = heading.HasValue ? GoTo(heading.Value, here, out speed, out aimAt) : Steer(here, out speed, out aimAt);
             // A race's boost ring or nitro, and its shock.
             kickLeft -= dt;
             slowLeft -= dt;
             if (kickLeft > 0f) speed *= 1.45f;
             if (slowLeft > 0f) speed *= 0.5f;
             wanted = Avoid(here, wanted, speed);
+            jamLeft -= dt;
+            bool jammed = jamLeft > 0f;
+            if (jammed)
+            {
+                // Controls dead: straight on, engines down, guns quiet.
+                wanted = transform.forward;
+                speed = jammedSpeed;
+                if (UnityEngine.Random.value < 0.3f) ShipFx.Emit(here, UnityEngine.Random.insideUnitSphere * 15f, 0.4f, 0.3f, Palette.TealGlow);
+            }
 
             // Turn toward the wanted heading at the turn rate, banking into the turn.
             Quaternion facing = Quaternion.LookRotation(wanted, Vector3.up);
@@ -112,9 +113,12 @@ namespace SpaceCowboy
             facing *= Quaternion.Euler(0f, 0f, -turnSide * 50f);
             Quaternion turned = Quaternion.RotateTowards(body.rotation, facing, turnRate * dt);
             body.MoveRotation(turned);
-            body.MovePosition(here + KeepOutOfWalls(here, turned * Vector3.forward * speed * dt));
+            Vector3 ahead = turned * Vector3.forward;
+            if (map) speed = Mathf.Max(speed * 0.3f, speed - map.gravity * ahead.y * 0.6f); // climbing costs speed, diving gains it, like yours
+            body.MovePosition(here + KeepOutOfWalls(here, (ahead * speed + Vector3.down * Sag(speed, dt)) * dt));
 
-            Shoot(here, aimAt, dt);
+            if (jammed) weapon.triggerHeld = false;
+            else Shoot(here, aimAt, dt);
         }
 
         // --- Choosing a target --------------------------------------------------------------------
@@ -126,8 +130,8 @@ namespace SpaceCowboy
             foreach (var enemy in enemies())
             {
                 if (!CanSee(enemy)) continue;
-                // Racing, it only takes shots on the way: a target behind or off to the side isn't worth turning for.
-                if (course != null && Vector3.Angle(transform.forward, enemy.transform.position - transform.position) > 50f) continue;
+                // With somewhere to be, it only takes shots on the way.
+                if (goal != null && Vector3.Angle(transform.forward, enemy.transform.position - transform.position) > 50f) continue;
                 float distance = Vector3.Distance(transform.position, enemy.transform.position);
                 if (distance < bestDistance)
                 {
@@ -140,7 +144,7 @@ namespace SpaceCowboy
             return best;
         }
 
-        /// <summary>Alive, in range, and not a ghost. (Walls don't hide ships: bots know where you are, like radar.)</summary>
+        /// <summary>Alive, in range, and not a ghost.</summary>
         bool CanSee(Damageable enemy) =>
             enemy && enemy != health && enemy.Targetable
             && (enemy.transform.position - transform.position).sqrMagnitude < sightRange * sightRange
@@ -195,23 +199,32 @@ namespace SpaceCowboy
             return (aimAt - here).normalized;
         }
 
+        /// <summary>How fast it's falling: the wings hold it up by airspeed, like yours, so it sinks only as it slows.</summary>
+        float Sag(float speed, float dt)
+        {
+            float gravity = map ? map.gravity : 0f;
+            float lift = Mathf.SmoothStep(0f, 1f, speed / Mathf.Max(liftSpeed, 1f));
+            sink = Mathf.Max(0f, sink + (gravity * (1f - lift) - sink * 3f * lift) * dt);
+            return sink;
+        }
+
         /// <summary>A push for this many seconds (a boost ring, nitro), or held to half speed (a shock).</summary>
         public void Kick(float seconds) => kickLeft = Mathf.Max(kickLeft, seconds);
         public void Slow(float seconds) => slowLeft = Mathf.Max(slowLeft, seconds);
+        /// <summary>Controls dead for this many seconds (a cyberattack).</summary>
+        public void Jam(float seconds) => jamLeft = Mathf.Max(jamLeft, seconds);
 
-        /// <summary>In a race: flat out for the next gate, turning a little toward a target that's nearly ahead.</summary>
-        Vector3 FollowCourse(Vector3 here, out float speed, out Vector3 aimAt)
+        /// <summary>Flat out for the goal, turning a little toward a target that's nearly ahead.</summary>
+        Vector3 GoTo(Vector3 point, Vector3 here, out float speed, out Vector3 aimAt)
         {
             speed = chaseSpeed;
-            Vector3 toGate = course() - here;
+            Vector3 toGate = point - here;
             Vector3 way = toGate.normalized;
             aimAt = here + transform.forward * 100f;
             if (!target) return way;
             Vector3 toTarget = target.transform.position - here;
             aimAt = target.transform.position;
-            // Worth a shot only if it's not far off the line and within reach before the gate (or close anyway):
-            // then aim straight at it.
-            // Never with the gate close, though: a bot that swerves there misses the gate and has to come back.
+            // Worth a shot only if it's not far off the line and within reach before the gate (or close anyway): then aim straight at it.
             if (toGate.magnitude > 150f && toTarget.magnitude < Mathf.Max(toGate.magnitude, 450f) && Vector3.Angle(way, toTarget) < 40f)
                 return toTarget.normalized;
             return way;
@@ -245,11 +258,7 @@ namespace SpaceCowboy
             return wanted;
         }
 
-        /// <summary>
-        /// The ship is moved directly (not by physics), so nothing else stops it going through a wall: before each
-        /// step, anything solid in the way, or the map's edge, takes away the part of the move that goes into it,
-        /// and it slides along instead.
-        /// </summary>
+        /// <summary>Moved directly, not by physics, so solid things and the map edge clip each step here.</summary>
         Vector3 KeepOutOfWalls(Vector3 here, Vector3 move)
         {
             float length = move.magnitude;
@@ -270,8 +279,7 @@ namespace SpaceCowboy
         /// <summary>Somewhere in the map to fly to when there's nobody to fight.</summary>
         void PickPatrolSpot()
         {
-            // A random spot within reach; if it's outside the map (in a wall, or the donut's hole in a ring tube),
-            // the nearest middle of the map instead.
+            // A random spot within reach; if it's outside the map (in a wall, or the donut's hole in a ring tube), the nearest middle of the map instead.
             Vector3 spot = transform.position + new Vector3(UnityEngine.Random.Range(-500f, 500f), UnityEngine.Random.Range(-60f, 120f), UnityEngine.Random.Range(-500f, 500f));
             patrolSpot = !map || map.Contains(spot) ? spot : map.Inside(spot);
         }
@@ -280,9 +288,8 @@ namespace SpaceCowboy
 
         void Shoot(Vector3 here, Vector3 aimAt, float dt)
         {
-            // Racing, it shoots at targets, which don't dodge: a wider cone and a quicker trigger.
-            float cone = course != null ? fireCone * 2f : fireCone;
-            float wait = course != null ? reaction * 0.3f : reaction;
+            float cone = quickTrigger ? fireCone * 2f : fireCone;
+            float wait = quickTrigger ? reaction * 0.3f : reaction;
             bool lined = false;
             if (target)
             {
@@ -296,7 +303,7 @@ namespace SpaceCowboy
             // Bursts: fire for a while, rest for a while, while it's on target.
             burstClock += dt;
             if (burstClock > burst + rest) burstClock = 0f;
-            weapon.triggerHeld = onTarget >= wait && (course != null || burstClock < burst);
+            weapon.triggerHeld = onTarget >= wait && (quickTrigger || burstClock < burst);
         }
 
         /// <summary>Nothing solid between the guns and the target (teammates count as in the way).</summary>

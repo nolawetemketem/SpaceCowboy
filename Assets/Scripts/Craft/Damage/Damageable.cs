@@ -3,20 +3,17 @@ using UnityEngine;
 
 namespace SpaceCowboy
 {
-    /// <summary>
-    /// Anything that can be shot and destroyed. Put it on a ship (or a target) and bullets take health from it.
-    /// What dying means, like an explosion, a respawn or a score, is up to whatever listens to Died.
-    ///   Team:   ships on the same team can't hurt each other. -1 = no team (anyone can hit it).
-    ///   Shield: extra health on top, used up first (the Tank's special). It lasts until it's broken.
-    /// </summary>
+    /// <summary>Anything that can be shot and destroyed.</summary>
     public class Damageable : MonoBehaviour
     {
         public float maxHealth = 100f;
-        [Tooltip("Ships on the same team can't hurt each other. -1 = no team.")]
+        [Tooltip("Ships on the same team can't hurt each other.")]
         public int team = -1;
-        [Tooltip("Health comes back this fast (per second) once it hasn't been hit for regenDelay seconds. 0 = never.")]
+        [Tooltip("Health comes back this fast (per second) once it hasn't been hit for regenDelay seconds.")]
         public float regenPerSecond = 0f;
         public float regenDelay = 5f;
+        [Tooltip("Above 0: destroyed by this many hits, whatever each hit's damage (race targets).")]
+        public int hitsToKill;
 
         float sinceHit;
         Collider shape;
@@ -51,6 +48,7 @@ namespace SpaceCowboy
         public void TakeDamage(float amount, GameObject source)
         {
             if (IsDead) return;
+            if (hitsToKill > 0) amount = maxHealth / hitsToKill;
             sinceHit = 0f;
             float absorbed = Mathf.Min(Shield, amount);
             Shield -= absorbed;
@@ -72,7 +70,7 @@ namespace SpaceCowboy
             Shield = 0f;
         }
 
-        /// <summary>Would this hit be friendly fire? (Both on the same team.)</summary>
+        /// <summary>Would this hit be friendly fire?</summary>
         public bool SameTeamAs(GameObject other)
         {
             if (team < 0 || !other) return false;

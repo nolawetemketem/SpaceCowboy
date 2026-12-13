@@ -2,13 +2,7 @@ using UnityEngine;
 
 namespace SpaceCowboy
 {
-    /// <summary>
-    /// A picture of a fighter's ship for the fighter grid on the menu. It's taken once, by a little camera that
-    /// photographs a copy of the ship's model on its own (on a layer nothing else uses), against a clear background.
-    ///
-    /// For now every fighter flies the same ship, so they share one picture. When fighters get their own models,
-    /// take one picture per model.
-    /// </summary>
+    /// <summary>A picture of a fighter's ship for the fighter grid on the menu.</summary>
     public static class FighterPortrait
     {
         /// <summary>A layer no scene object is on, so the camera sees only the copy.</summary>
@@ -16,12 +10,12 @@ namespace SpaceCowboy
         /// <summary>Far below everything, so the copy is never in the game's view during the one frame it exists.</summary>
         static readonly Vector3 Studio = new Vector3(0f, -20000f, 0f);
 
-        /// <summary>Photograph a ship model from the front, a little to the side and above. width × height pixels.</summary>
+        /// <summary>Photograph a ship model from the front, a little to the side and above.</summary>
         public static Texture2D Take(Transform model, int width = 320, int height = 160)
         {
             if (!model) return null;
 
-            // Copy the model into an inactive holder, so none of its scripts wake up. Keep only what's drawn.
+            // Copy the model into an inactive holder, so none of its scripts wake up.
             var holder = new GameObject("Portrait Studio");
             holder.SetActive(false);
             holder.transform.position = Studio;
@@ -72,8 +66,7 @@ namespace SpaceCowboy
             target.antiAliasing = 1;
             cam.targetTexture = target;
             cam.aspect = width / (float)height;
-            // Its own sun for the one frame, so the picture looks the same at any time of day
-            // (the toon shader is lit by the scene's main light, which is dim at dusk and night).
+            // Its own sun for the one frame, so the picture looks the same at any time of day (the toon shader is lit by the scene's main light, which is dim at dusk and night).
             var lightGo = new GameObject("Portrait Light");
             var sun = lightGo.AddComponent<Light>();
             sun.type = LightType.Directional;

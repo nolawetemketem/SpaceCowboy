@@ -4,12 +4,7 @@ using UnityEngine;
 
 namespace SpaceCowboy
 {
-    /// <summary>
-    /// Your fighter's special. A streak of 3 kills without dying charges it; press the Special button
-    /// (X on a controller, E on the keyboard) to use it whenever you like. Dying loses the streak and the charge,
-    /// and cuts short a special that's running. Every 3 kills in one streak charges it again (if it's used up).
-    /// The specials themselves are below, one class each.
-    /// </summary>
+    /// <summary>Your fighter's special.</summary>
     public class SpecialSlot : MonoBehaviour
     {
         public const int StreakToCharge = 3;
@@ -17,6 +12,22 @@ namespace SpaceCowboy
         public Fighter Fighter { get; private set; }
         public int Streak { get; private set; }
         public bool Charged { get; private set; }
+
+        [Header("Looks")]
+        [Tooltip("The Tank's shield; sized to the ship's collider at Play, so any model fits.")]
+        public GameObject shieldBubble;
+        [Tooltip("The Phantom's see-through look, put on every part of the model.")]
+        public Material ghost;
+        [Tooltip("One of the Hopper's portals.")]
+        public GameObject portal;
+        [Tooltip("The Sniper's beam, one unit long; stretched to reach what it hit.")]
+        public GameObject beamCannon;
+
+        [Header("Cyberattack (the Hacker's)")]
+        [Tooltip("Enemies this close have their controls jammed.")]
+        public float cyberattackRange = 350f;
+        [Tooltip("Seconds their controls stay dead.")]
+        public float cyberattackSeconds = 5f;
 
         internal HoverCraft craft;
         internal CraftInput input;
@@ -30,10 +41,6 @@ namespace SpaceCowboy
         public static SpecialSlot Attach(HoverCraft craft, Fighter fighter, Hud hud, Func<ArenaMap> map, Func<IEnumerable<Transform>> enemies)
         {
             var slot = craft.GetComponent<SpecialSlot>();
-            if (!slot) slot = craft.gameObject.AddComponent<SpecialSlot>();
-            slot.craft = craft;
-            slot.input = craft.GetComponent<CraftInput>();
-            slot.health = craft.GetComponent<Damageable>();
             slot.hud = hud;
             slot.map = map;
             slot.enemies = enemies;
@@ -62,10 +69,16 @@ namespace SpaceCowboy
             if (hud) hud.SetStreakRing(0f, Color.white, false);
         }
 
+        void Awake()
+        {
+            craft = GetComponent<HoverCraft>();
+            input = GetComponent<CraftInput>();
+            health = GetComponent<Damageable>();
+        }
+
         void Start()
         {
-            // Damaged comes just before Died, so a special is ended before the ship breaks apart (and the
-            // Phantom's see-through look is gone before the wreck copies the ship's materials).
+            // Damaged comes just before Died, so a special is ended before the ship breaks apart (and the Phantom's see-through look is gone before the wreck copies the ship's materials).
             health.Damaged += (_, _) =>
             {
                 if (!health.IsDead) return;
@@ -85,11 +98,6 @@ namespace SpaceCowboy
         void Update()
         {
             if (Fighter == null) return;
-            if (hud.Results.IsOpen)
-            {
-                hud.SetStreakRing(0f, Color.white, false);
-                return;
-            }
             bool live = craft.controlsEnabled && !health.IsDead;
             if (live && input.TakeSpecial())
             {
@@ -108,10 +116,7 @@ namespace SpaceCowboy
             ShowRing();
         }
 
-        /// <summary>
-        /// The ring around the aim cursor, no words: a third fills with each kill in a row; full and pulsing
-        /// yellow when the special is ready; running down (yellow) while it's going.
-        /// </summary>
+        /// <summary>The ring around the aim cursor: fills with each kill in a row, pulses when the special is ready.</summary>
         void ShowRing()
         {
             if (active != null) hud.SetStreakRing(Mathf.Clamp01(active.Fraction), Palette.Yellow, false);
@@ -130,19 +135,16 @@ namespace SpaceCowboy
         void ShowShield()
         {
             bool on = health.Shield > 0f && !health.IsDead;
-            if (on && !bubble)
+            if (on && !bubble && shieldBubble)
             {
                 var box = craft.GetComponent<BoxCollider>();
                 float size = box ? box.size.magnitude * 1.1f : 14f;
-                var look = Palette.Hologram(Palette.HologramBlue);
-                bubble = Palette.Shape(PrimitiveType.Sphere, "Shield", craft.transform, box ? box.center : Vector3.zero, Vector3.one * size, look);
-                bubble.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                bubble = Instantiate(shieldBubble, craft.transform);
+                bubble.name = "Shield"; // a bot's copy of the model leaves this out
+                bubble.transform.localPosition = box ? box.center : Vector3.zero;
+                bubble.transform.localScale = Vector3.one * size;
             }
-            if (!on && bubble)
-            {
-                Destroy(bubble.GetComponent<Renderer>().sharedMaterial);
-                Destroy(bubble);
-            }
+            if (!on && bubble) Destroy(bubble);
         }
 
         void OnDestroy()
@@ -169,16 +171,17 @@ namespace SpaceCowboy
                 SpecialKind.Hopper => new HopperPower(),
                 SpecialKind.Sniper => new SniperPower(),
                 SpecialKind.Tank => new TankPower(),
+                SpecialKind.Hacker => new HackerPower(),
                 _ => new RacerPower(),
             };
             power.slot = slot;
             return power;
         }
 
-        /// <summary>How much is left, 1 (just fired) to 0 (over). The streak ring shows it.</summary>
+        /// <summary>How much is left, 1 (just fired) to 0 (over).</summary>
         public virtual float Fraction => left / Duration;
         public virtual void Begin() { }
-        /// <summary>Called every frame. Return false when it's over.</summary>
+        /// <summary>Called every frame.</summary>
         public virtual bool Tick(float dt) => (left -= dt) > 0f;
         /// <summary>The special button was pressed again while it's running.</summary>
         public virtual void Pressed() { }
@@ -211,15 +214,11 @@ namespace SpaceCowboy
         public override void End() => slot.hud.SetMarkers(null, Color.white);
     }
 
-    /// <summary>
-    /// Phantom: for 30 seconds the ship is a see-through ghost that flies through walls, and bullets pass through it.
-    /// It still can't leave the map. If it's inside something when it ends, it's put back where it was last clear.
-    /// </summary>
+    /// <summary>Phantom: for 30 seconds the ship is a see-through ghost that flies through walls, and bullets pass through it.</summary>
     class PhantomPower : Power
     {
         readonly List<(Renderer part, Material[] materials)> looks = new();
         Collider[] colliders;
-        Material ghost;
         Vector3 lastClear, lastInside;
         bool bounded; // started inside the map's edges, so it's kept inside them
 
@@ -227,20 +226,17 @@ namespace SpaceCowboy
         {
             colliders = Ship.GetComponents<Collider>();
             foreach (var c in colliders) c.enabled = false;
-            ghost = Palette.Hologram(Palette.HologramBlue);
-            ghost.SetFloat("_Reveal", 1f);
             var model = Ship.Find("BankPivot") ?? Ship;
             foreach (var part in model.GetComponentsInChildren<Renderer>())
             {
                 if (part.GetComponentInParent<TowedBanner>()) continue;
                 looks.Add((part, part.sharedMaterials));
                 var swapped = new Material[part.sharedMaterials.Length];
-                for (int i = 0; i < swapped.Length; i++) swapped[i] = ghost;
+                for (int i = 0; i < swapped.Length; i++) swapped[i] = slot.ghost;
                 part.sharedMaterials = swapped;
             }
             lastClear = lastInside = Ship.position;
-            // A map whose play area doesn't cover where you are (drawn off to one side) can't hold you in:
-            // without this check you'd be snapped back every frame and couldn't move at all.
+            // A map whose play area doesn't cover where you are (drawn off to one side) can't hold you in: without this check you'd be snapped back every frame and couldn't move at all.
             var map = slot.map();
             bounded = map && map.Contains(Ship.position);
         }
@@ -251,8 +247,7 @@ namespace SpaceCowboy
             Vector3 here = Ship.position;
             if (bounded && map && !map.Contains(here))
             {
-                // Through walls, but not out of the map: back to the last spot inside it, still moving
-                // (only the part of the speed heading out is dropped).
+                // Through walls, but not out of the map: back to the last spot inside it, still moving (only the part of the speed heading out is dropped).
                 var body = Ship.GetComponent<Rigidbody>();
                 Vector3 outward = (here - lastInside).normalized;
                 body.position = lastInside;
@@ -285,22 +280,17 @@ namespace SpaceCowboy
                 Ship.position = lastClear;
             }
             foreach (var c in colliders) if (c) c.enabled = true;
-            if (ghost) UnityEngine.Object.Destroy(ghost);
         }
     }
 
-    /// <summary>
-    /// Hopper: the first press opens a portal just ahead of you; press again to open its partner somewhere else.
-    /// Flying through either one comes out of the other, at the same speed. The pair lasts 30 seconds once both are open.
-    /// Anyone on your team can use them (for now, that's you).
-    /// </summary>
+    /// <summary>Hopper: the first press opens a portal just ahead of you; press again to open its partner somewhere else.</summary>
     class HopperPower : Power
     {
-        const float Radius = 24f, ReuseSeconds = 1f;
+        const float Radius = 24f, ReuseSeconds = 1f; // Radius matches the Portal prefab's ring
         Transform first, second;
         Vector3 lastSpot;
         float sinceJump = ReuseSeconds;
-        readonly List<UnityEngine.Object> made = new();
+        readonly List<GameObject> made = new();
 
         public override void Begin()
         {
@@ -317,24 +307,10 @@ namespace SpaceCowboy
 
         Transform Open(string name)
         {
-            var portal = new GameObject(name).transform;
-            portal.SetPositionAndRotation(ShipCentre + Ship.forward * 45f, Quaternion.LookRotation(Ship.forward, Vector3.up));
-            made.Add(portal.gameObject);
-            var ring = new GameObject("Ring");
-            ring.transform.SetParent(portal, false);
-            var mesh = CaptureTheFlag.Ring(Radius, 2.2f);
-            made.Add(mesh);
-            ring.AddComponent<MeshFilter>().sharedMesh = mesh;
-            var glow = Palette.Unlit(Palette.Hex("#b46cff"));
-            made.Add(glow);
-            ring.AddComponent<MeshRenderer>().sharedMaterial = glow;
-            var veilColor = Palette.Hex("#b46cff");
-            veilColor.a = 0.1f;
-            var veil = Palette.Unlit(veilColor);
-            made.Add(veil);
-            var disc = Palette.Shape(PrimitiveType.Cylinder, "Veil", portal, Vector3.zero, new Vector3(Radius * 2f, 0.05f, Radius * 2f), veil);
-            disc.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            return portal;
+            var portal = UnityEngine.Object.Instantiate(slot.portal, ShipCentre + Ship.forward * 45f, Quaternion.LookRotation(Ship.forward, Vector3.up));
+            portal.name = name;
+            made.Add(portal);
+            return portal.transform;
         }
 
         public override bool Tick(float dt)
@@ -362,7 +338,7 @@ namespace SpaceCowboy
         {
             // Far enough out that the camera, behind the ship, isn't still behind the portal.
             slot.craft.Warp(exit.position + exit.forward * 45f, exit.rotation);
-            var follow = UnityEngine.Object.FindFirstObjectByType<FollowCamera>();
+            var follow = FollowCamera.Of(slot.craft);
             if (follow) follow.Snap();
             sinceJump = 0f;
         }
@@ -379,6 +355,7 @@ namespace SpaceCowboy
         const float Range = 5000f, Show = 0.7f;
         GameObject beam;
         Material look;
+        float brightness;
         public override float Fraction => left / Show;
 
         public override void Begin()
@@ -395,17 +372,10 @@ namespace SpaceCowboy
                     target.TakeDamage(1000000f, slot.craft.gameObject);
             }
 
-            beam = new GameObject("Beam Cannon");
-            beam.transform.SetPositionAndRotation(from + Ship.forward * distance, Quaternion.LookRotation(Ship.forward));
+            beam = UnityEngine.Object.Instantiate(slot.beamCannon, from + Ship.forward * distance, Quaternion.LookRotation(Ship.forward));
             beam.transform.localScale = new Vector3(1f, 1f, distance);
-            beam.AddComponent<MeshFilter>().sharedMesh = ShipWeapon.BoltMesh();
-            look = new Material(Shader.Find("SpaceCowboy/Laser"));
-            look.SetColor("_LaserColor", Palette.Hex("#ff3b2f"));
-            look.SetFloat("_Width", 10f);
-            look.SetFloat("_Intensity", 3f);
-            var renderer = beam.AddComponent<MeshRenderer>();
-            renderer.sharedMaterial = look;
-            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            look = beam.GetComponent<Renderer>().material; // its own copy, to fade
+            brightness = look.GetFloat("_Intensity");
             for (int i = 0; i < 20; i++)
                 ShipFx.Emit(from + Ship.forward * Mathf.Min(distance, 80f) * UnityEngine.Random.value, UnityEngine.Random.insideUnitSphere * 25f, 0.4f, 0.4f, ShipFx.Spark());
         }
@@ -413,7 +383,7 @@ namespace SpaceCowboy
         public override bool Tick(float dt)
         {
             left -= dt;
-            if (look) look.SetFloat("_Intensity", 3f * Mathf.Clamp01(left / Show));
+            if (look) look.SetFloat("_Intensity", brightness * Mathf.Clamp01(left / Show));
             return left > 0f;
         }
 
@@ -424,10 +394,7 @@ namespace SpaceCowboy
         }
     }
 
-    /// <summary>
-    /// Tank: for 30 seconds, ramming another ship destroys it. Firing it also adds a shield as big as your health,
-    /// which lasts until it's shot away (even after the ramming ends).
-    /// </summary>
+    /// <summary>Tank: for 30 seconds, ramming another ship destroys it.</summary>
     class TankPower : Power
     {
 
@@ -448,7 +415,7 @@ namespace SpaceCowboy
         public override void End() => slot.craft.Crashed -= Ram;
     }
 
-    /// <summary>Racer: a 30-second tank of nitro. Hold the special button to boost; it's over when the tank is empty.</summary>
+    /// <summary>Racer: a 30-second tank of nitro.</summary>
     class RacerPower : Power
     {
 
@@ -466,5 +433,27 @@ namespace SpaceCowboy
         }
 
         public override void End() => slot.craft.nitro = false;
+    }
+
+    /// <summary>Hacker: every enemy within range loses its controls for a few seconds (bots fly straight on, sink and can't shoot).</summary>
+    class HackerPower : Power
+    {
+        const float Show = 0.6f;
+        public override float Fraction => left / Show;
+
+        public override void Begin()
+        {
+            left = Show;
+            Vector3 here = ShipCentre;
+            foreach (var enemy in slot.enemies())
+            {
+                if (!enemy || !enemy.gameObject.activeInHierarchy) continue;
+                if ((enemy.position - here).sqrMagnitude > slot.cyberattackRange * slot.cyberattackRange) continue;
+                if (enemy.TryGetComponent(out BotPilot bot)) bot.Jam(slot.cyberattackSeconds);
+                if (enemy.TryGetComponent(out HoverCraft craft) && craft != slot.craft) craft.Jam(slot.cyberattackSeconds);
+            }
+            for (int i = 0; i < 60; i++) // a burst of sparks out to the edge of its reach
+                ShipFx.Emit(here, UnityEngine.Random.onUnitSphere * slot.cyberattackRange * 1.5f, 0.6f, 0.6f, Palette.TealGlow);
+        }
     }
 }

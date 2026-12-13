@@ -2,12 +2,7 @@ using UnityEngine;
 
 namespace SpaceCowboy
 {
-    /// <summary>
-    /// A rectangular banner that ripples like cloth: a team-colored flag with a darker border.
-    /// It hangs from its left edge (this object's position), stretching along +X and up +Y, and waves
-    /// in Z. The ripples run from the edge it hangs from toward its free end, bigger at the free end.
-    /// Used on the flag at each base, and on the back of a ship that's carrying a flag.
-    /// </summary>
+    /// <summary>A rectangular banner that ripples like cloth: a team-colored flag with a darker border.</summary>
     public class BannerFlag : MonoBehaviour
     {
         const int Columns = 14, Rows = 5;

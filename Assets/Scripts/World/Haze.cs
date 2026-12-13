@@ -3,25 +3,14 @@ using UnityEngine;
 
 namespace SpaceCowboy
 {
-    /// <summary>
-    /// Haze clouds: cartoon banks of dust drifting low over the ground. Each is one lumpy, living shape drawn with
-    /// the toon shader (flat light bands, ink outlines), in a pale haze color, so it matches the rest of the game.
-    ///   Shape:  a ball pushed out into a few big bulges (lobes) plus some slow noise, with a flattish bottom.
-    ///           The lobes roll around and the noise churns, so the outline keeps changing.
-    ///   Motion: clouds drift on the wind and follow the ground's height. At the map's edge a cloud shrinks
-    ///           away and puffs up again somewhere else on the map.
-    ///   Bouncy: they're solid. A ship that flies into one bounces off (Bounce) and the cloud wobbles like jelly;
-    ///           it's a bump, not a crash. Bots steer around them like walls, and a fighter behind one is hidden
-    ///           from bots (Hides). The Atmosphere makes this, scatters clouds over each map (Scatter) and
-    /// colors them for day or night.
-    /// </summary>
+    /// <summary>Haze clouds: cartoon banks of dust drifting low over the ground.</summary>
     public class Haze : MonoBehaviour
     {
         [Tooltip("How many clouds drift over a map.")]
         public int clouds = 22;
         [Tooltip("A cloud's size (half-width, half-height, half-depth): smallest and biggest.")]
         public Vector3 smallest = new(70f, 50f, 55f), biggest = new(150f, 95f, 115f);
-        [Tooltip("The highest a cloud floats above the ground. Most stay low.")]
+        [Tooltip("The highest a cloud floats above the ground.")]
         public float top = 160f;
         [Tooltip("Which way, and how fast, the clouds drift (units per second).")]
         public Vector3 wind = new(14f, 0f, 6f);
@@ -149,7 +138,7 @@ namespace SpaceCowboy
             c.transform.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
         }
 
-        /// <summary>Put a cloud low over the ground somewhere in the map. False if no spot was found.</summary>
+        /// <summary>Put a cloud low over the ground somewhere in the map.</summary>
         bool PlaceSomewhere(Cloud c)
         {
             Vector3 size = map.playAreaSize;
@@ -294,10 +283,7 @@ namespace SpaceCowboy
         /// <summary>Is this one of the haze clouds?</summary>
         public static bool IsCloud(Collider collider) => collider && byCollider.ContainsKey(collider);
 
-        /// <summary>
-        /// A ship hit something: if it was a haze cloud, spring it back out (at least LeastBounce fast, however
-        /// slowly it came in), set the cloud wobbling, and return true (a bump, not a crash).
-        /// </summary>
+        /// <summary>If the ship hit a haze cloud, bounce it back out and return true (a bump, not a crash).</summary>
         public static bool Bounce(Collision hit, Rigidbody ship)
         {
             if (!byCollider.TryGetValue(hit.collider, out var cloud)) return false;

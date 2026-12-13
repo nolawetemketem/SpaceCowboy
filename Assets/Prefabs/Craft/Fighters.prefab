@@ -1,0 +1,75 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &1105934565439493309
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3245059527183510444}
+  - component: {fileID: 3447192179118225278}
+  m_Layer: 0
+  m_Name: Fighters
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3245059527183510444
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1105934565439493309}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3447192179118225278
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1105934565439493309}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 043693ce9a1234550b28cd85591b4266, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpaceCowboy.Fighters
+  fighters:
+  - name: SPY
+    special: 0
+    specialName: X-RAY
+    blurb: SEE ENEMIES THROUGH WALLS FOR 30 SECONDS
+  - name: PHANTOM
+    special: 1
+    specialName: GHOST
+    blurb: INVISIBLE, AND FLY THROUGH WALLS FOR 30 SECONDS
+  - name: HOPPER
+    special: 2
+    specialName: PORTALS
+    blurb: PLACE TWO LINKED PORTALS FOR YOUR TEAM, 30 SECONDS
+  - name: SNIPER
+    special: 3
+    specialName: BEAM CANNON
+    blurb: ONE LASER SHOT THAT DESTROYS ANYTHING IT HITS
+  - name: TANK
+    special: 4
+    specialName: BULLDOZER
+    blurb: RAM SHIPS TO DESTROY THEM FOR 30 S, PLUS A SHIELD
+  - name: RACER
+    special: 5
+    specialName: NITRO
+    blurb: 'A 30-SECOND TANK OF NITRO: HOLD TO BOOST'
+  - name: HACKER
+    special: 6
+    specialName: CYBERATTACK
+    blurb: JAMS EVERY ENEMY NEARBY FOR 5 SECONDS

@@ -1,5 +1,0 @@
-Desert|plain
-Simulator|plain
-Sky Island|flags
-The Sewer|flags
-Underground City|flags

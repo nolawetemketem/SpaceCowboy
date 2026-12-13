@@ -2,14 +2,7 @@ using UnityEngine;
 
 namespace SpaceCowboy
 {
-    /// <summary>
-    /// A long rectangular banner towed behind a ship on a rope, like a banner plane over a beach.
-    /// The rope runs from the ship's tail to a short bridle that holds the banner's front edge; the banner
-    /// streams out behind. Every point is dragged along by the one in front of it, keeping its distance, so the
-    /// whole thing traces the path you flew: it swings wide in turns and snakes out behind you, and never folds
-    /// over on itself. The banner ripples as it goes.
-    /// It lives in the world (not on the ship), so it can lag behind.
-    /// </summary>
+    /// <summary>A long rectangular banner towed behind a ship on a rope, like a banner plane over a beach.</summary>
     public class TowedBanner : MonoBehaviour
     {
         const int RopePoints = 9, BannerPoints = 26;
@@ -109,9 +102,7 @@ namespace SpaceCowboy
             if (!ship || dt <= 0f) return;
             time += dt;
 
-            // The first point is tied to the ship's tail. Each one after it is pulled straight toward the
-            // point in front until it's back at its distance. (No momentum of its own: points that keep their
-            // speed fling outward in turns and fold the banner back over itself.)
+            // The first point is tied to the ship's tail.
             points[0] = ship.TransformPoint(towPoint);
             for (int i = 1; i < Count; i++)
             {
@@ -122,7 +113,7 @@ namespace SpaceCowboy
             Shape(1f - Mathf.Pow(1f - TurnFollow, dt * 60f));
         }
 
-        /// <summary>Lay the rope and banner along the points. turn: how far the banner's "up" turns this frame.</summary>
+        /// <summary>Lay the rope and banner along the points.</summary>
         void Shape(float turn)
         {
             for (int i = 0; i < RopePoints; i++) rope.SetPosition(i, points[i]);

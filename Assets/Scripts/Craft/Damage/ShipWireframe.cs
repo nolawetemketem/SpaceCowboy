@@ -3,22 +3,12 @@ using UnityEngine;
 
 namespace SpaceCowboy
 {
-    /// <summary>
-    /// Builds a glowing wireframe of a ship model: a thin line along every edge of its mesh and a small
-    /// spark at every corner. Works for any model, so each ship's grid matches its own shape.
-    ///
-    /// Each point of the wireframe knows when the trace reaches it. The trace starts at one point and
-    /// travels along the edges, corner to corner (the shortest way round the mesh), so the grid
-    /// grows over the ship like it's being drawn. The SpaceCowboy/Wireframe shader does the growing.
-    /// </summary>
+    /// <summary>Builds a glowing wireframe of a ship model: a thin line along every edge of its mesh and a small spark at every corner.</summary>
     public static class ShipWireframe
     {
         static readonly Dictionary<string, List<Mesh>> known = new();
 
-        /// <summary>
-        /// Make a wireframe for each part, as a hidden child of that part. Thickness is in world units.
-        /// The trace starts from <paramref name="start"/>, a point in the ship's own space.
-        /// </summary>
+        /// <summary>Make a wireframe for each part, as a hidden child of that part.</summary>
         public static List<Renderer> Build(Transform ship, List<Renderer> parts, Vector3 start, float thickness, Material material)
         {
             var readable = new List<Renderer>();
@@ -118,11 +108,7 @@ namespace SpaceCowboy
                 }
             }
 
-            /// <summary>
-            /// How far the trace has travelled when it reaches each corner, going along the edges.
-            /// A loose piece the edges can't reach starts on its own, at its straight-line distance from the start.
-            /// Returns the latest moment anything in this part is reached.
-            /// </summary>
+            /// <summary>How far the trace has travelled when it reaches each corner, going along the edges.</summary>
             public float TimeTrace(Vector3 start)
             {
                 arrival = new float[corners.Count];
@@ -173,10 +159,7 @@ namespace SpaceCowboy
                 return latest;
             }
 
-            /// <summary>
-            /// Each edge becomes two thin crossed strips, so it looks like a line from every angle.
-            /// Each corner becomes a small three-way cross of light. uv.x is when the trace gets there, from 0 to 1.
-            /// </summary>
+            /// <summary>Each edge becomes two thin crossed strips, so it looks like a line from every angle.</summary>
             public Mesh ToMesh(float latest, float thickness)
             {
                 // Thickness is in world units; the mesh is in the part's own (possibly scaled) space.

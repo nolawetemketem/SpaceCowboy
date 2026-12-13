@@ -3,25 +3,15 @@ using UnityEngine;
 
 namespace SpaceCowboy
 {
-    /// <summary>
-    /// Capture the flag, on any map whose ArenaMap has both flag spots. The game turns it on by itself.
-    ///
-    /// Each team's base is a big glowing ring floating in the air at its flag spot, with its flag in the middle
-    /// and a beam of light above it so you can find it from far away. The ring's rim is solid: hit it and you bounce off.
-    ///   Take:    fly cleanly through the enemy's ring. Their banner is towed behind your ship on a rope.
-    ///   Score:   fly through your own ring while carrying it. Your own flag has to be home to score.
-    ///   Dropped: if you're destroyed, or crash hard (faster than half your top speed), the flag falls where you were.
-    ///            Its own team touching it sends it home;
-    ///            the other team can pick it up; untouched, it goes home by itself after a while.
-    /// For now you're the only ship, on the amber team, going after the teal flag.
-    /// </summary>
+    /// <summary>Capture the flag, on any map whose ArenaMap has both flag spots.</summary>
     public class CaptureTheFlag : MonoBehaviour
     {
         const int Amber = 0, Teal = 1;
         static readonly string[] TeamNames = { "AMBER", "TEAL" };
         static readonly Color[] TeamColors = { Palette.Amber, Palette.Hex("#2fc4bd") };
 
-        const float RingRadius = 40f, RingThickness = 4f, TouchDistance = 16f, BeamHeight = 400f;
+        const float RingRadius = 40f, TouchDistance = 16f, BeamHeight = 400f;
+        const float RingLightRange = 140f, RingLightIntensity = 3f;
         const float ReturnSeconds = 15f, FarthestFrameMove = 300f;
         const float PickUpDelay = 2f; // a dropped flag can't be grabbed straight back (it falls right where you are)
 
@@ -122,7 +112,7 @@ namespace SpaceCowboy
             lastSpot = now;
         }
 
-        /// <summary>Did the ship pass through this flag's ring between two spots? Either direction counts.</summary>
+        /// <summary>Did the ship pass through this flag's ring between two spots?</summary>
         static bool ThroughRing(Vector3 from, Vector3 to, Flag flag)
         {
             float before = Vector3.Dot(from - flag.ringCentre, flag.ringFacing);
@@ -185,10 +175,7 @@ namespace SpaceCowboy
 
         void ShowScore() => hud.ShowScore(score[Amber], score[Teal]); // you fly for the amber team
 
-        /// <summary>
-        /// The diamond on where to go next, no words: the enemy's ring (or their flag, if it's lying out there),
-        /// or, with their flag in tow, your own ring (or your own flag, if it isn't home: it has to be, to score).
-        /// </summary>
+        /// <summary>The diamond pointing where to go next: their flag, or home while carrying it.</summary>
         void ShowObjective()
         {
             int enemy = 1 - PlayerTeam;
@@ -207,13 +194,11 @@ namespace SpaceCowboy
             root.SetParent(transform, false);
             root.SetPositionAndRotation(spot.position, spot.rotation);
 
-            var glow = Keep(Palette.Unlit(TeamColors[team]));
             var ring = new GameObject("Ring");
             ring.transform.SetParent(root, false);
             ring.AddComponent<MeshFilter>().sharedMesh = Keep(Ring(RingRadius, RingThickness));
-            var ringLook = ring.AddComponent<MeshRenderer>();
-            ringLook.sharedMaterial = glow;
-            ringLook.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            ring.AddComponent<MeshRenderer>();
+            Glow.On(ring, TeamColors[team], RingLightRange, RingLightIntensity);
             // The rim is solid, so you have to fly through the middle, not clip the edge.
             ring.AddComponent<MeshCollider>().sharedMesh = ring.GetComponent<MeshFilter>().sharedMesh;
 
@@ -246,6 +231,9 @@ namespace SpaceCowboy
             Vector3 tail = centre + new Vector3(0f, 0f, -size.z * 0.5f);
             return TowedBanner.Create(transform, ship.transform, tail, TeamColors[team], Mathf.Max(6f, size.z)).gameObject;
         }
+
+        /// <summary>How thick every ring's rim is (the thin, bright look).</summary>
+        public const float RingThickness = 2.2f;
 
         /// <summary>A ring standing up, facing +Z.</summary>
         public static Mesh Ring(float radius, float thickness)

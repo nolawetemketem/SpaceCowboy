@@ -2,12 +2,7 @@ using UnityEngine;
 
 namespace SpaceCowboy
 {
-    /// <summary>
-    /// The settings a player can change, named after what the ship does rather than what you hold.
-    /// Each one is a value from 0 to 10 and applies to the keyboard and controller alike.
-    /// They're saved on this computer, so they're still there next time.
-    /// The panel lists whatever is in All, so a new setting only has to be added here.
-    /// </summary>
+    /// <summary>The settings a player can change, named after what the ship does rather than what you hold.</summary>
     public static class GameSettings
     {
         public class Setting
@@ -54,10 +49,7 @@ namespace SpaceCowboy
                 set => Value = value * Max;
             }
 
-            /// <summary>
-            /// What a sensitivity does to the ship: 5 is the ship's normal rate, 10 is double,
-            /// and 0 is a quarter, so the ship can still always turn and move.
-            /// </summary>
+            /// <summary>5 is the ship's normal rate, 10 double, 0 a quarter.</summary>
             public float Multiplier => Value <= 5f ? Mathf.Lerp(0.25f, 1f, Value / 5f) : Mathf.Lerp(1f, 2f, (Value - 5f) / 5f);
         }
 
@@ -65,7 +57,7 @@ namespace SpaceCowboy
         public static readonly Setting UpDown = new("Sensitivity.UpDown", "UP / DOWN SENSITIVITY", 5f);
         /// <summary>How fast the ship turns left and right.</summary>
         public static readonly Setting LeftRight = new("Sensitivity.LeftRight", "LEFT / RIGHT SENSITIVITY", 5f);
-        /// <summary>How much thrust a press gives. Below 5, a full press is gentler; above 5, a light press reaches full thrust.</summary>
+        /// <summary>How much thrust a press gives.</summary>
         public static readonly Setting Thrust = new("Sensitivity.Thrust", "THRUST SENSITIVITY", 5f);
         /// <summary>The same, for braking and reversing.</summary>
         public static readonly Setting Brake = new("Sensitivity.Brake", "BRAKE SENSITIVITY", 5f);

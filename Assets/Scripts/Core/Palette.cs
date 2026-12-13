@@ -26,11 +26,7 @@ namespace SpaceCowboy
 
         public static readonly Color HologramBlue = Hex("#56e6ff");
 
-        /// <summary>
-        /// The sky by day and by night: the clear sky overhead (top) and just above the horizon (mid), and the
-        /// dust/haze color (horizon), which hangs low over the ground and is what distant things fade into.
-        /// Cast tints the whole picture (warm by day, cool by night). Atmosphere paints these; change them here.
-        /// </summary>
+        /// <summary>A sky: overhead (top), above the horizon (mid) and the low haze (horizon).</summary>
         public readonly struct Sky
         {
             public readonly Color top, mid, horizon, cast;
@@ -45,23 +41,14 @@ namespace SpaceCowboy
         /// <summary>Deep dark purple, fading to a dusky glow at the horizon.</summary>
         public static readonly Sky NightSky = new("#35283c", "#5c4862", "#6b4a5e", "#e4ebff");
 
-        /// <summary>"#rrggbb" to a Color. Plain C#, so it's safe in field initializers.</summary>
+        /// <summary>"#rrggbb" to a Color.</summary>
         public static Color Hex(string hex)
         {
             int rgb = System.Convert.ToInt32(hex.TrimStart('#'), 16);
             return new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
         }
 
-        static Shader toonShader, hologramShader;
-
-        /// <summary>A new material with the SpaceCowboy/Hologram shader: see-through light with scanlines.</summary>
-        public static Material Hologram(Color color)
-        {
-            if (!hologramShader) hologramShader = Shader.Find("SpaceCowboy/Hologram");
-            var m = new Material(hologramShader);
-            m.SetColor("_HoloColor", color);
-            return m;
-        }
+        static Shader toonShader;
 
         /// <summary>A new material with the SpaceCowboy/Toon shader: flat light bands, colored shadows, ink outlines.</summary>
         public static Material Toon(Color color, Texture texture = null)
@@ -73,10 +60,7 @@ namespace SpaceCowboy
             return m;
         }
 
-        /// <summary>
-        /// A toon material for tech (ships, gadgets): it keeps its full color when the weather bleaches the world,
-        /// so it stands out against the scenery.
-        /// </summary>
+        /// <summary>A toon material for tech (ships, gadgets): it keeps its full color when the weather bleaches the world, so it stands out against the scenery.</summary>
         public static Material TechToon(Color color, Texture texture = null)
         {
             var m = Toon(color, texture);
@@ -84,7 +68,7 @@ namespace SpaceCowboy
             return m;
         }
 
-        /// <summary>A flat, unlit color (screens, glowing jets). Can be see-through.</summary>
+        /// <summary>A flat, unlit color (screens, glowing jets).</summary>
         public static Material Unlit(Color color, Texture texture = null)
         {
             var m = new Material(Shader.Find("Sprites/Default")) { color = color };
@@ -97,7 +81,7 @@ namespace SpaceCowboy
         {
             var go = GameObject.CreatePrimitive(type);
             go.name = name;
-            if (!keepCollider) Object.Destroy(go.GetComponent<Collider>());
+            if (!keepCollider) { if (Application.isPlaying) Object.Destroy(go.GetComponent<Collider>()); else Object.DestroyImmediate(go.GetComponent<Collider>()); }
             go.transform.SetParent(parent, false);
             go.transform.localPosition = localPosition;
             go.transform.localScale = scale;
