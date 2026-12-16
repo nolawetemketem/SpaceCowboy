@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<objects serializationModel="Studio.02.04.00">
+	<object class="ParameterPreset" id="{b70a9280-29e3-4773-9750-920753d8bfe8}">
+		<property name="name">
+			<value>RPM</value>
+		</property>
+		<relationship name="folder">
+			<destination>{e1a85c83-07d8-4497-82d2-b1c39541ef5b}</destination>
+		</relationship>
+		<relationship name="parameter">
+			<destination>{ffacbb51-b641-476f-a644-fa27fd707020}</destination>
+		</relationship>
+	</object>
+	<object class="GameParameter" id="{ffacbb51-b641-476f-a644-fa27fd707020}">
+		<property name="maximum">
+			<value>500</value>
+		</property>
+		<property name="isGlobal">
+			<value>true</value>
+		</property>
+		<property name="initialValue">
+			<value>0</value>
+		</property>
+		<property name="isExposedRecursively">
+			<value>false</value>
+		</property>
+	</object>
+</objects>

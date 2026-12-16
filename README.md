@@ -1,53 +1,126 @@
-# SpaceCowboy
+# Space Cowboy
 
-An arena flight shooter with a late-'90s anime, space-western look, made in Unity 6 (URP). Agile fighters dogfight, capture flags and race across hand-built maps, in a world inspired by Cowboy Bebop.
+![Racing through The Sewer](Docs/Screenshots/race.jpg)
 
-## Progress Report
+## Short Project Description
 
-*Updated 2026-12-06*
+Space Cowboy is an arcade flight game about agile starfighters, made in Unity 6. You live in a bunker in space, launch your ship to other worlds, and compete there in races, dogfights and capture the flag, against bots or with up to four friends in split screen. The look is a late-'90s anime space western inspired by *Cowboy Bebop*: flat cel shading, ink outlines, hazy air and a glowing amber interface.
 
-### Work Completed
-
-| Milestone | Date | What was built |
-|---|---|---|
-| Prototype | Oct 30 | Unity project, hovercraft prototype, desert training arena |
-| Look | Nov 4 | Custom toon shader: flat cel bands, hard cool shadows, ink outlines |
-| Flight | Nov 10 – 12 | Yaw/pitch/roll flight, boost, shooting with an aim cursor, remappable controls |
-| Game systems | Nov 18 | Menus, lobby and map vote, matches, bots, four maps, HUD |
-| Race mode | Nov 22 | Three-lap races with gates, boost rings and power-up targets |
-| Restructure | Dec 6 | Editor-first project: Home and map scenes, prefabs instead of code-built content, Input System, folders by feature |
-
-- **Game modes:** Training, Dogfight (free for all, 1v1, 3v3), Capture the Flag (1v1, 3v3) and Race (free for all, 1v1). Matches last 5 minutes and end on a results screen.
-- **Fighters:** six fighters (Spy, Phantom, Hopper, Sniper, Tank, Racer), each with its own special, charged by a three-kill streak. You pick one from a grid of cards in the lobby.
-- **Maps:** Desert, Sky Island, Underground City and The Sewer, plus the white-box Simulator for training. Each map is its own self-contained scene; the game starts in Home.unity. Race courses are laid out automatically on any of them.
-- **Bots:** computer pilots fill empty seats. They chase, lead their shots, avoid walls, and in races follow the course and shoot targets for power-ups.
-- **Look and feel:** a hazy, sun-bleached atmosphere: muted scenery against full-color ships, sun glare, bloom, film grain, a red Mars desert. The minimal HUD uses one color, amber. Ships explode into pieces and respawn as a wireframe hologram.
-- **Settings:** sensitivity sliders and fully remappable keyboard and controller input, saved between sessions.
-
-### Next Steps
-
-**Short-term focus: iterate on game modes** to find the most fun framework for the mechanics that define this project: flight, shooting, specials and flying through rings. Dogfight, Capture the Flag and Race are experiments that put those mechanics in different frames. Each round is the same: playtest by hand, note what's fun, change one thing, and play again.
-
-| Target | Goal |
+| | |
 |---|---|
-| Now – mid-December | Iterate on game modes: playtest each with bots and friends, try changes to rules, scoring, maps and power-ups, and try blends of modes |
-| Mid-December | Choose the framework (or blend) to build the full game around, and record why in the design notes |
-| January | Polish the chosen framework: sound and music, unique fighter models, more maps, local split screen |
-| Later | Online play with friends (choose a netcode approach), rendering optimizations |
+| **Engine** | Unity 6 (6000.3.30f1), Universal Render Pipeline, C# |
+| **Modes** | Training, Race, Dogfight, Capture the Flag |
+| **Players** | 1–4 in local split screen, with bots in the empty seats |
+| **Input** | Keyboard or controller, fully remappable |
 
-### Project Screenshots
+## Video Demonstration
 
-![Racing over the rooftops of Underground City](Docs/Screenshots/race-underground-city.png)
-*Race mode, Underground City: amber gates mark the course, teal boost rings sit off the racing line, and yellow targets grant power-ups.*
+[![Watch the demo](Docs/Screenshots/home.jpg)](Docs/Video/space-cowboy-demo.mp4)
 
-![Racing over Sky Island inside its force-field sphere](Docs/Screenshots/race-sky-island.png)
-*Sky Island: the floating island inside its see-through barrier sphere, with the cyan sky and hazy horizon.*
+**[Watch the 3-minute demo](Docs/Video/space-cowboy-demo.mp4)**: the bunker menu, Training, Race, split-screen Dogfight and Capture the Flag. It was captured in the running game with a scripted autopilot at the controls. It has no audio, because the game doesn't have sound yet.
 
-![Racing through the tube of The Sewer](Docs/Screenshots/race-the-sewer.png)
-*The Sewer: racers and bots fly through a giant ring-shaped tunnel, chasing the next gate.*
+## Images
 
-## Working on the project
+| | |
+|---|---|
+| ![The bunker and main menu](Docs/Screenshots/home.jpg) | ![Training in the Simulator](Docs/Screenshots/training.jpg) |
+| *The bunker: home and main menu* | *Training in the Simulator, with boost rings and targets* |
+| ![Split-screen dogfight](Docs/Screenshots/dogfight-split-screen.jpg) | ![Capture the Flag](Docs/Screenshots/capture-the-flag.jpg) |
+| *Two-player split-screen Dogfight* | *Capture the Flag in The Sewer* |
 
-- Press Play in `Assets/Scenes/Home.unity` for the full game, or in any scene in `Assets/Maps` to fly that map in Training.
-- New map: Space Cowboy ▸ Maps ▸ New Map… makes a scene with the Map Rig, ground, start spot, team spawns and flag spots.
-- Ships, UI and effects are prefabs in `Assets/Prefabs`; tuning is in each component's Inspector fields. See RESTRUCTURE.md for the layout.
+---
+
+# Report
+
+## Introduction
+
+Space Cowboy began as a space-western sports game, in which hovercraft pushed a ball into a goal. It has since become a competitive flight game about agile ships that can move in any direction.
+
+Three goals guided it:
+
+- **Make flying feel good.** Clean, responsive movement was the first priority, and everything else is built on it.
+- **Bring people together.** It should be easy to pick up and play with friends, while leaving room to get better.
+- **Build a world with character.** The look and tone come from *Cowboy Bebop*, especially Ed, a playful young technologist who experiments, breaks things and keeps learning. The game is inspired by the show and doesn't retell its story.
+
+## Methodology
+
+I built the game in stages, playing each one before adding the next.
+
+| Date (2026) | Stage | What was built |
+|---|---|---|
+| Oct 30 | Prototype | A hovercraft in a desert arena |
+| Nov 4 | Look | Custom toon shader: flat light bands, hard shadows, ink outlines |
+| Nov 10–12 | Flight | Pitch, yaw and roll, shooting with an aim cursor, remappable controls |
+| Nov 18 | Game systems | Menus, lobby, matches, bots, maps and HUD |
+| Nov 23 | Race mode | Laps, boost rings and targets that give power-ups |
+| Dec 1 | World | The bunker menu, and launches and arrivals between maps |
+| Dec 6 | Architecture | Content moved out of code and into Unity scenes and prefabs |
+| Dec 12 | Polish | Split screen, momentum and gravity, gun heat, easier targets |
+
+**Flight.** The ship is a physics body. Its wings hold it up by airspeed, so slowing down makes it sink, climbing costs speed and diving gains it. Each map sets its own gravity.
+
+**Game modes as experiments.** Race, Dogfight and Capture the Flag share the same flying, shooting, rings and specials. Putting those pieces in different frames was a way to find out which one is the most fun.
+
+**Fighters.** There are seven: Spy, Phantom, Hopper, Sniper, Tank, Racer and Hacker. Each has its own special, charged by destroying three ships or targets in a row.
+
+**Look.** The shaders are written for this project, and every color comes from one shared palette. Scenery is slightly faded, so ships, rings and targets stand out.
+
+**Structure.** The home scene and each map are separate scenes with a small manager. Ships, effects and menus are prefabs that can be edited in the Inspector.
+
+More detail is in the [design notes](DesignNotes.md), the [restructure plan](RESTRUCTURE.md) and the [mood board](SpaceCowboy-MoodBoard.pdf).
+
+## What I Learned and Achieved
+
+- **A complete, playable loop.** The game runs from the menu to a lobby, a launch, a match, results and back home, in four modes, with bots and split screen.
+- **Game feel comes from tuning.** Momentum, gravity, turning speed and camera lag all affect each other, and small changes to any of them changed how the ship felt to fly.
+- **Building a visual style in code.** I went from a first toon shader to a full look with outlines, haze, glow and holograms.
+- **Structure matters as a project grows.** Early on, code generated most of the content, which made it hard to edit by hand. Moving it into scenes and prefabs made the game easier to keep building.
+- **Players find what the developer can't.** Watching people play showed me problems I had stopped noticing, and led directly to changes in the game.
+
+## Audience Response and Feedback
+
+I shared the game in a class presentation, where people got to play it. They were **immersed and engaged in the flying and the competition**. They wanted to play, and saw it as something that could be expanded.
+
+| What I heard or saw | What I took from it | Status |
+|---|---|---|
+| **The pitch controls confused some players.** Pushing up tips the nose down, and pulling down raises it. Others who had played flying games, and *GTA 6* in particular, said it made sense. | I agree with the second group: this is the convention for flying games, so I'm keeping it. Both directions can be remapped. | Kept |
+| **Aiming felt inaccurate.** Players felt they were hitting targets while their shots passed underneath, which was a bad experience for them. | What you see has to match what you hit. A likely cause is the camera, which sits above the ship: a cursor lined up with a nearby target can still mean a shot that passes below it. | To fix |
+| **Targets were elusive and punishing.** Players who couldn't destroy a target in time ran into it, which halted the game. | Going for a target shouldn't be punished. Targets now break in **one shot**, and also **break when you fly into them**, so you keep your speed. | Changed |
+
+The target change was the most useful lesson. The punishment fell on players who were doing what the game asked of them, so removing it kept the race moving and made targets worth chasing.
+
+**Next steps:** fix the aim, introduce the pitch controls to new players, add sound and music, give each fighter its own model, and add online play.
+
+---
+
+# Running the Project
+
+1. Install **Unity 6000.3.30f1** with Unity Hub.
+2. Clone this repository and open the folder in Unity Hub. The first import takes a few minutes.
+3. Open `Assets/Scenes/Home.unity` and press **Play**.
+
+You can also press Play in any scene in `Assets/Scenes/Maps` to fly that map in Training.
+
+### Controls
+
+| Action | Keyboard | Controller |
+|---|---|---|
+| Nose down / up | W / S | Left stick up / down |
+| Turn | A / D | Left stick |
+| Accelerate | Space | RT |
+| Brake, reverse | C | LT |
+| Roll | Left / right arrows | Right stick |
+| Quick 90° roll | Z / X | D-pad left / right |
+| Fire | Enter | A |
+| Special | E | X |
+| Reset ship | R | View |
+| Menu | Esc | Menu |
+
+To change them, go to **Custom › Sensitivity & Controls**.
+
+### Current limits
+
+- Matches use The Sewer, and Training uses the Simulator. Desert, Sky Island and Underground City are in the project but switched off in the menus for now.
+- **Online** is on the menu but isn't built yet.
+- All fighters share one ship model.
+- There is no sound in the game yet. The FMOD Studio project in [`FMOD/spacefighter`](FMOD/spacefighter) holds the work in progress, including engine, motor, jet and atmosphere events. It was made in FMOD Studio 2.04 and isn't connected to Unity yet, because the Unity project uses the FMOD 2.02 plugin.

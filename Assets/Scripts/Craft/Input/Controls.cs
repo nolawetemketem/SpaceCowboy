@@ -57,9 +57,16 @@ namespace SpaceCowboy
         /// <summary>The menus (and the UI's navigation) read only these devices; null: every device again.</summary>
         public static void MenuOnly(InputDevice[] devices)
         {
-            if (Asset) Asset.devices = devices;
+            if (Asset) Asset.devices = Only(devices);
             if (UnityEngine.EventSystems.EventSystem.current is { currentInputModule: UnityEngine.InputSystem.UI.InputSystemUIInputModule ui } && ui.actionsAsset)
-                ui.actionsAsset.devices = devices;
+                ui.actionsAsset.devices = Only(devices);
+        }
+
+        /// <summary>Null must stay null (every device): a null array converts to an empty list, which is no device at all.</summary>
+        static UnityEngine.InputSystem.Utilities.ReadOnlyArray<InputDevice>? Only(InputDevice[] devices)
+        {
+            if (devices == null) return default;
+            return new UnityEngine.InputSystem.Utilities.ReadOnlyArray<InputDevice>(devices);
         }
 
         /// <summary>An action by path, like "Flight/Fire" or "Menu/Submit".</summary>
