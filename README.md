@@ -67,8 +67,6 @@ I built the game in stages, playing each one before adding the next.
 
 **Structure.** The home scene and each map are separate scenes with a small manager. Ships, effects and menus are prefabs that can be edited in the Inspector.
 
-More detail is in the [design notes](DesignNotes.md), the [restructure plan](RESTRUCTURE.md) and the [mood board](SpaceCowboy-MoodBoard.pdf).
-
 ## What I Learned and Achieved
 
 - **A complete, playable loop.** The game runs from the menu to a lobby, a launch, a match, results and back home, in four modes, with bots and split screen.
