@@ -17,7 +17,7 @@ namespace SpaceCowboy
         class Player
         {
             public int index;
-            public HoverCraft craft;
+            public FighterMovement craft;
             public FollowCamera follow;
             public Camera cam;
             public Hud hud;
@@ -30,7 +30,7 @@ namespace SpaceCowboy
 
         [Header("Required")]
         [Tooltip("Player 1's ship, camera and HUD; copied for each extra player.")]
-        [SerializeField] HoverCraft craft;
+        [SerializeField] FighterMovement craft;
         [SerializeField] FollowCamera follow;
         [SerializeField] Hud hud;
 
@@ -63,7 +63,7 @@ namespace SpaceCowboy
         MatchSetup setup;
         Wipe wipe;
         readonly List<Player> players = new();
-        readonly List<HoverCraft> crafts = new();
+        readonly List<FighterMovement> crafts = new();
         readonly List<Hud> huds = new();
         List<InputDevice[]> devices;
         readonly List<FloatingTv> tvCopies = new(); // the results for the other players' views (they only look; player 1 chooses)

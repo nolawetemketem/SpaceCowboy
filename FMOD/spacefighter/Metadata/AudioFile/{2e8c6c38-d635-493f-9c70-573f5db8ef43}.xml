@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<objects serializationModel="Studio.02.04.00">
+	<object class="AudioFile" id="{2e8c6c38-d635-493f-9c70-573f5db8ef43}">
+		<property name="assetPath">
+			<value>sounds/space-hanger-amb.wav</value>
+		</property>
+		<property name="isStreaming">
+			<value>true</value>
+		</property>
+		<property name="frequencyInKHz">
+			<value>44.100000000000001</value>
+		</property>
+		<property name="channelCount">
+			<value>2</value>
+		</property>
+		<property name="length">
+			<value>73.124988662131514</value>
+		</property>
+		<property name="embeddedMetadataTagsHash">
+			<value>3868239830</value>
+		</property>
+		<relationship name="masterAssetFolder">
+			<destination>{ac662c04-2c20-483d-8c21-2f7227631875}</destination>
+		</relationship>
+		<relationship name="metadataTags">
+			<destination>{37a159e8-add9-462d-beac-959a368cc0c8}</destination>
+		</relationship>
+	</object>
+	<object class="MetadataTags" id="{37a159e8-add9-462d-beac-959a368cc0c8}">
+		<relationship name="assetMarkers">
+			<destination>{14d5bfd9-2323-4bfe-affb-71e649b7efca}</destination>
+		</relationship>
+	</object>
+	<object class="AssetMarker" id="{14d5bfd9-2323-4bfe-affb-71e649b7efca}">
+		<property name="name">
+			<value>Tempo: 128.0</value>
+		</property>
+	</object>
+</objects>

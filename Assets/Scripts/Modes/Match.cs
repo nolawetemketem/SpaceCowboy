@@ -36,7 +36,7 @@ namespace SpaceCowboy
         int shownSeconds = -1; // the clock's text is only rebuilt when the whole second changes
         bool suddenDeath;
 
-        public static Match Create(MatchSetup setup, ArenaMap map, IReadOnlyList<HoverCraft> players, IReadOnlyList<Hud> huds, CaptureTheFlag flags, Roster roster)
+        public static Match Create(MatchSetup setup, ArenaMap map, IReadOnlyList<FighterMovement> players, IReadOnlyList<Hud> huds, CaptureTheFlag flags, Roster roster)
         {
             var match = new GameObject("Match").AddComponent<Match>();
             match.Setup = setup;
@@ -53,7 +53,7 @@ namespace SpaceCowboy
 
         // --- Seats ---------------------------------------------------------------------------------
 
-        void Seat(ArenaMap map, IReadOnlyList<HoverCraft> players)
+        void Seat(ArenaMap map, IReadOnlyList<FighterMovement> players)
         {
             bool teams = Setup.Teams;
             roster.Fill(map, players, Setup.fighter, Setup.Seats,

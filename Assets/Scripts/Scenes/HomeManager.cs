@@ -1,15 +1,25 @@
 using System.Collections;
+using FMOD.Studio;
+using FMODUnity;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
 namespace SpaceCowboy
 {
-    /// <summary>Runs the Home scene: your ship parked in the bunker, the home menu, and the launch to a map.</summary>
+    [RequireComponent(typeof(StudioEventEmitter))]
+    /// <summary>Runs the Home scene: your fighter parked in the bunker, the home menu, and the launch to a map.</summary>
     public class HomeManager : MonoBehaviour
     {
+        // [field: SerializeField] private EventReference homeAmbianceSound;
+        [field: SerializeField] private StudioEventEmitter engineEmitter;
+        [field: SerializeField] private EventInstance  homeAmbiance;
+
+
+
         [Header("Required")]
-        [Tooltip("Your ship, parked on the pad.")]
-        [SerializeField] Transform ship;
+        [Tooltip("Your fighter, parked on the pad.")]
+        [SerializeField] Transform fighter;
+        [SerializeField] Rigidbody rb;
         [SerializeField] Camera homeCamera;
         [SerializeField] Bunker bunker;
         [SerializeField] HomeMenu menu;
@@ -19,7 +29,7 @@ namespace SpaceCowboy
         [SerializeField] Wipe wipePrefab;
         [Tooltip("Lights the bunker: always day, no haze.")]
         [SerializeField] TimeOfDay timeOfDay;
-        [Tooltip("Where the menu's ship pictures are taken from; empty uses the ship.")]
+        [Tooltip("Where the menu's fighter pictures are taken from; empty uses the fighter.")]
         [SerializeField] Transform portraitModel;
 
         [Header("Tuning")]
@@ -31,6 +41,14 @@ namespace SpaceCowboy
 
         void Start()
         {
+            homeAmbiance = AudioManager.instance.CreateEventInstance(FMODEvents.instance.homeAmbiance);
+            homeAmbiance.start();
+
+            engineEmitter = AudioManager.instance.InitializeEventEmitter(FMODEvents.instance.fighterSound, this.gameObject);
+            engineEmitter.OverrideAttenuation = true;
+            engineEmitter.OverrideMaxDistance = 300;
+          
+            
             wipe = Wipe.Ensure(wipePrefab);
             Park(bunker.ShipPose);
             if (timeOfDay)
@@ -39,7 +57,7 @@ namespace SpaceCowboy
                 if (timeOfDay.TryGetComponent(out Atmosphere air)) air.UseSpace();
             }
             menu.TrainingMap = trainingMap;
-            menu.FighterPicture = FighterPortrait.Take(portraitModel ? portraitModel : ship);
+            menu.FighterPicture = FighterPortrait.Take(portraitModel ? portraitModel : fighter);
             menu.TrainingChosen += () => StartCoroutine(Launch(new MatchSetup { mode = GameMode.Training, map = trainingMap }));
             menu.MatchChosen += chosen => StartCoroutine(Launch(chosen));
             menu.Show(true);
@@ -47,7 +65,7 @@ namespace SpaceCowboy
             if (wipe && wipe.Covered) StartCoroutine(wipe.Reveal()); // back from a map
         }
 
-        void Park(Pose pose) => ship.SetPositionAndRotation(pose.position, pose.rotation);
+        void Park(Pose pose) => fighter.SetPositionAndRotation(pose.position, pose.rotation);
 
         void LateUpdate()
         {
@@ -56,7 +74,7 @@ namespace SpaceCowboy
             homeCamera.transform.SetPositionAndRotation(view.position, view.rotation);
         }
 
-        /// <summary>The ship lifts off and rockets out of the bay; the title card covers the screen while the map loads.</summary>
+        /// <summary>The fighter lifts off and rockets out of the bay; the title card covers the screen while the map loads.</summary>
         IEnumerator Launch(MatchSetup chosen)
         {
             if (leaving) yield break;
@@ -66,16 +84,28 @@ namespace SpaceCowboy
             chosen.fighter = Fighters.Chosen;
             MatchSetup.Current = chosen;
 
+            rb = fighter.gameObject.GetComponent<Rigidbody>();
+            engineEmitter.Play();
+
             Quaternion from = homeCamera.transform.rotation;
             for (float t = 0f; t < bunker.LaunchDuration; t += Time.deltaTime)
             {
+                engineEmitter.SetParameter(FMODEvents.FIGHTER_PARAM_RPM, 4 * rb.linearVelocity.magnitude);
                 Park(bunker.LaunchPose(t));
-                var watch = Quaternion.LookRotation(ship.position - homeCamera.transform.position);
+                var watch = Quaternion.LookRotation(fighter.position - homeCamera.transform.position);
                 homeCamera.transform.rotation = Quaternion.Slerp(from, watch, 0.35f * Mathf.SmoothStep(0f, 1f, t / 1.2f));
                 yield return null;
             }
             if (wipe) yield return wipe.Cover(Maps.Label(chosen.map), chosen.Title);
+            
+           
             SceneManager.LoadScene(chosen.map);
+        }
+
+        void OnDestroy()
+        {
+            engineEmitter.Stop();
+            homeAmbiance.release();
         }
     }
 }

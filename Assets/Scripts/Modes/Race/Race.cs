@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using FMOD.Studio;
+using FMODUnity;
 using UnityEngine;
 
 namespace SpaceCowboy
@@ -8,6 +10,8 @@ namespace SpaceCowboy
     /// <summary>A race: three laps round the ring tube (The Sewer). Its orange rings are optional: fly through one for a boost.</summary>
     public class Race : MonoBehaviour
     {
+        [field: SerializeField] private EventInstance musicEventInstance;
+
         public const int Laps = 3;
         const float RingRadius = 32f;
         const float CountdownSeconds = 3f, TimeLimit = 420f;
@@ -26,7 +30,7 @@ namespace SpaceCowboy
             public int player = -1;    // a local player's number, or -1
             public int shownPlace = -1, shownLap = -1;
             public Transform ship;
-            public HoverCraft craft;   // a local player's
+            public FighterMovement craft;   // a local player's
             public BotPilot bot;       // a computer pilot
             public float progress;     // degrees flown round the tube since the start line (negative on the grid)
             public int lapsDone;
@@ -86,7 +90,7 @@ namespace SpaceCowboy
 
         public IEnumerable<Transform> RivalsOf(Transform ship) => racers.Where(r => r.ship != ship && r.ship).Select(r => r.ship);
 
-        public static Race Create(MatchSetup setup, ArenaMap map, IReadOnlyList<HoverCraft> players, IReadOnlyList<Hud> huds, Roster roster)
+        public static Race Create(MatchSetup setup, ArenaMap map, IReadOnlyList<FighterMovement> players, IReadOnlyList<Hud> huds, Roster roster)
         {
             var race = new GameObject("Race").AddComponent<Race>();
             race.Setup = setup;
@@ -97,6 +101,12 @@ namespace SpaceCowboy
             race.Seat(players);
             Damageable.AnyDied += race.OnDestroyed;
             return race;
+        }
+        
+        void Start()
+        {
+            musicEventInstance = AudioManager.instance.CreateEventInstance(FMODEvents.instance.raceMusic);
+            musicEventInstance.start();
         }
 
         // --- The course ------------------------------------------------------------------------------
@@ -201,7 +211,7 @@ namespace SpaceCowboy
 
         // --- The racers ------------------------------------------------------------------------------
 
-        void Seat(IReadOnlyList<HoverCraft> players)
+        void Seat(IReadOnlyList<FighterMovement> players)
         {
             // Everyone's on one team, so lasers can't hurt another racer: only targets (no team) can be hit.
             roster.Fill(map, players, Setup.fighter, Setup.Seats, _ => 0, teamColors: false);
@@ -494,6 +504,8 @@ namespace SpaceCowboy
         {
             Damageable.AnyDied -= OnDestroyed;
             foreach (var thing in made) if (thing) Destroy(thing);
+
+            musicEventInstance.release();
         }
     }
 }

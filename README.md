@@ -34,7 +34,7 @@ Space Cowboy is an arcade flight game about agile starfighters, made in Unity 6.
 
 ## Introduction
 
-Space Cowboy began as a space-western sports game, in which hovercraft pushed a ball into a goal. It has since become a competitive flight game about agile ships that can move in any direction.
+Space Cowboy began as a space-western sports game, in which fighter pushed a ball into a goal. It has since become a competitive flight game about agile ships that can move in any direction.
 
 Three goals guided it:
 

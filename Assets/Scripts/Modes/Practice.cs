@@ -28,12 +28,12 @@ namespace SpaceCowboy
         readonly List<Target> targets = new();
         readonly Dictionary<Transform, Vector3> last = new();
         ArenaMap map;
-        IReadOnlyList<HoverCraft> crafts;
+        IReadOnlyList<FighterMovement> crafts;
         IReadOnlyList<Hud> huds;
         Roster roster;
         Mesh ringMesh;
 
-        public static Practice Create(ArenaMap map, IReadOnlyList<HoverCraft> crafts, IReadOnlyList<Hud> huds, Roster roster, int ringCount, int targetCount)
+        public static Practice Create(ArenaMap map, IReadOnlyList<FighterMovement> crafts, IReadOnlyList<Hud> huds, Roster roster, int ringCount, int targetCount)
         {
             var practice = new GameObject("Practice").AddComponent<Practice>();
             practice.map = map;
@@ -179,7 +179,7 @@ namespace SpaceCowboy
 
         void Kick(Transform ship, float seconds, Color flash)
         {
-            if (ship.TryGetComponent(out HoverCraft craft))
+            if (ship.TryGetComponent(out FighterMovement craft))
             {
                 craft.Kick(seconds);
                 int player = crafts.ToList().IndexOf(craft);

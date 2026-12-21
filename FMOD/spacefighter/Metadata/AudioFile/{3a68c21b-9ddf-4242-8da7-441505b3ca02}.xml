@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<objects serializationModel="Studio.02.04.00">
+	<object class="AudioFile" id="{3a68c21b-9ddf-4242-8da7-441505b3ca02}">
+		<property name="assetPath">
+			<value>weapons/laser-bullet2.wav</value>
+		</property>
+		<property name="frequencyInKHz">
+			<value>44.100000000000001</value>
+		</property>
+		<property name="channelCount">
+			<value>2</value>
+		</property>
+		<property name="length">
+			<value>1.2404761904761905</value>
+		</property>
+		<relationship name="masterAssetFolder">
+			<destination>{ac662c04-2c20-483d-8c21-2f7227631875}</destination>
+		</relationship>
+	</object>
+</objects>

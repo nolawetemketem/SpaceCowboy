@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<objects serializationModel="Studio.02.04.00">
+	<object class="AudioFile" id="{840a910d-d105-41c1-a19e-cfcb42a8132c}">
+		<property name="assetPath">
+			<value>sounds/impacts/low-scifi-impact-01.wav</value>
+		</property>
+		<property name="frequencyInKHz">
+			<value>96</value>
+		</property>
+		<property name="channelCount">
+			<value>2</value>
+		</property>
+		<property name="length">
+			<value>2.1609166666666666</value>
+		</property>
+		<relationship name="masterAssetFolder">
+			<destination>{ac662c04-2c20-483d-8c21-2f7227631875}</destination>
+		</relationship>
+	</object>
+</objects>

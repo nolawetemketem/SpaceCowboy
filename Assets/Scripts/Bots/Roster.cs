@@ -52,7 +52,7 @@ namespace SpaceCowboy
         }
 
         /// <summary>Seat the local players (seats 0 up; "you" when alone), then bots in the rest; teamOf gives each seat's team. Call SpawnBots once the mode is ready.</summary>
-        public void Fill(ArenaMap arena, IReadOnlyList<HoverCraft> players, Fighter yours, int seatCount, Func<int, int> teamOf, bool teamColors)
+        public void Fill(ArenaMap arena, IReadOnlyList<FighterMovement> players, Fighter yours, int seatCount, Func<int, int> teamOf, bool teamColors)
         {
             Clear();
             map = arena;

@@ -38,6 +38,9 @@
 			<destination>{56700858-0e72-4a6b-b0ac-c72cc6936382}</destination>
 			<destination>{4076a7a4-42ab-4b25-aaff-488df48da5c8}</destination>
 		</relationship>
+		<relationship name="banks">
+			<destination>{a047892b-56c9-490b-a1e5-ee55779b9713}</destination>
+		</relationship>
 	</object>
 	<object class="EventMixer" id="{a06a636d-d63f-43d5-b15e-a8b216f4384d}">
 		<relationship name="masterBus">
@@ -45,6 +48,9 @@
 		</relationship>
 	</object>
 	<object class="MasterTrack" id="{b123691f-ed0e-4e05-9253-408b9adca0ed}">
+		<relationship name="automationTracks">
+			<destination>{b6e38e59-db34-491f-835c-d96a8ebc78a0}</destination>
+		</relationship>
 		<relationship name="modules">
 			<destination>{97d0158c-4618-4173-807d-eb80bb90401b}</destination>
 		</relationship>
@@ -107,6 +113,9 @@
 		</relationship>
 	</object>
 	<object class="EventMixerMaster" id="{235b09b7-0855-497a-bdcc-f5e9b27c226c}">
+		<relationship name="automators">
+			<destination>{d313afcf-6a8d-493b-b6e6-c038b3f33cce}</destination>
+		</relationship>
 		<relationship name="effectChain">
 			<destination>{c58bf1a6-da91-4555-916f-74f85ce1cf96}</destination>
 		</relationship>
@@ -115,6 +124,11 @@
 		</relationship>
 		<relationship name="mixer">
 			<destination>{a06a636d-d63f-43d5-b15e-a8b216f4384d}</destination>
+		</relationship>
+	</object>
+	<object class="AutomationTrack" id="{b6e38e59-db34-491f-835c-d96a8ebc78a0}">
+		<relationship name="automator">
+			<destination>{d313afcf-6a8d-493b-b6e6-c038b3f33cce}</destination>
 		</relationship>
 	</object>
 	<object class="MultiSound" id="{97d0158c-4618-4173-807d-eb80bb90401b}">
@@ -143,6 +157,9 @@
 		</relationship>
 	</object>
 	<object class="EventMixerGroup" id="{fa9ac8e5-e081-48ae-a07b-e3d6151b8aa3}">
+		<property name="volume">
+			<value>-28</value>
+		</property>
 		<property name="name">
 			<value>Audio 1</value>
 		</property>
@@ -174,6 +191,9 @@
 		</relationship>
 	</object>
 	<object class="EventMixerGroup" id="{84f7e89f-0648-4e4b-a5ec-82516e1d43e8}">
+		<property name="volume">
+			<value>-19</value>
+		</property>
 		<property name="name">
 			<value>Audio 2</value>
 		</property>
@@ -215,6 +235,14 @@
 			<destination>{235b09b7-0855-497a-bdcc-f5e9b27c226c}</destination>
 		</relationship>
 	</object>
+	<object class="Automator" id="{d313afcf-6a8d-493b-b6e6-c038b3f33cce}">
+		<property name="nameOfPropertyBeingAutomated">
+			<value>volume</value>
+		</property>
+		<relationship name="automationCurves">
+			<destination>{d0808351-e3b6-47ec-8577-cbf499876483}</destination>
+		</relationship>
+	</object>
 	<object class="MixerBusEffectChain" id="{c58bf1a6-da91-4555-916f-74f85ce1cf96}">
 		<relationship name="effects">
 			<destination>{33ba32b9-d921-494e-aa07-9cd9dc294b98}</destination>
@@ -228,10 +256,10 @@
 			<value>pitch</value>
 		</property>
 		<property name="root">
-			<value>30</value>
+			<value>20</value>
 		</property>
 		<property name="pitchAtMinimum">
-			<value>0.844999969</value>
+			<value>0.799999952</value>
 		</property>
 	</object>
 	<object class="MixerBusEffectChain" id="{0615afa3-a096-4d24-aa16-19a77fcc32ef}">
@@ -246,10 +274,10 @@
 			<value>pitch</value>
 		</property>
 		<property name="root">
-			<value>30</value>
+			<value>20</value>
 		</property>
 		<property name="pitchAtMinimum">
-			<value>0.844999969</value>
+			<value>0.799999952</value>
 		</property>
 	</object>
 	<object class="MixerBusEffectChain" id="{e4f58b1f-3689-48ea-8d19-02306cc265cb}">
@@ -271,8 +299,22 @@
 		</relationship>
 	</object>
 	<object class="MixerBusPanner" id="{9340b052-83fd-483e-a916-afd22ba1655c}" />
+	<object class="AutomationCurve" id="{d0808351-e3b6-47ec-8577-cbf499876483}">
+		<relationship name="automationPoints">
+			<destination>{f0cd5e71-32ca-458f-9f11-40adc85ceb29}</destination>
+			<destination>{5e0c0eaa-5572-407c-92ca-47cccf032385}</destination>
+			<destination>{c014d30a-83e9-4e02-b372-0eaf4be25543}</destination>
+		</relationship>
+		<relationship name="parameter">
+			<destination>{ffacbb51-b641-476f-a644-fa27fd707020}</destination>
+		</relationship>
+	</object>
 	<object class="MixerBusFader" id="{33ba32b9-d921-494e-aa07-9cd9dc294b98}" />
-	<object class="ThreeEQEffect" id="{dd103698-6071-4260-8ecf-9b31b8dca585}" />
+	<object class="ThreeEQEffect" id="{dd103698-6071-4260-8ecf-9b31b8dca585}">
+		<property name="lowGain">
+			<value>-30</value>
+		</property>
+	</object>
 	<object class="MixerBusFader" id="{4316eb85-e560-46a0-a311-ccf8332ba491}" />
 	<object class="ThreeEQEffect" id="{025f8633-955f-48e9-af69-eb18c3285465}">
 		<property name="lowGain">
@@ -282,10 +324,37 @@
 			<value>-6.5</value>
 		</property>
 		<property name="highGain">
-			<value>-11.5</value>
+			<value>-7.5</value>
 		</property>
 	</object>
 	<object class="MixerBusFader" id="{eabd595a-e21d-443a-9fa1-d77507ca86f9}" />
 	<object class="MixerBusFader" id="{997fd8de-3019-494d-a423-35621230003c}" />
 	<object class="MixerBusFader" id="{86683ad5-27c1-4342-976c-a93c2cedffd8}" />
+	<object class="AutomationPoint" id="{f0cd5e71-32ca-458f-9f11-40adc85ceb29}">
+		<property name="position">
+			<value>0</value>
+		</property>
+		<property name="value">
+			<value>-7</value>
+		</property>
+		<property name="curveShape">
+			<value>-0.691777527</value>
+		</property>
+	</object>
+	<object class="AutomationPoint" id="{5e0c0eaa-5572-407c-92ca-47cccf032385}">
+		<property name="position">
+			<value>500</value>
+		</property>
+		<property name="value">
+			<value>0</value>
+		</property>
+	</object>
+	<object class="AutomationPoint" id="{c014d30a-83e9-4e02-b372-0eaf4be25543}">
+		<property name="position">
+			<value>10</value>
+		</property>
+		<property name="value">
+			<value>0</value>
+		</property>
+	</object>
 </objects>

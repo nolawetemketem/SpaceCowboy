@@ -38,7 +38,7 @@ Last updated 2026-11-23.
 - **Shooting:** one system that can apply to many ships, each with its own weapon stats.
 - **Aim:** a cursor showing where the bullets will go.
 
-Where it started: a space-western sports game. You pilot a hovercraft and score on the other side's goal. It's a familiar ball-and-goal sport plus "my 10%": a late-'90s anime look, hovercrafts instead of cars, and a world Bebop fans will recognize, **inspired by, not copied from**, the anime.
+Where it started: a space-western sports game. You pilot a fighter and score on the other side's goal. It's a familiar ball-and-goal sport plus "my 10%": a late-'90s anime look, fighters instead of cars, and a world Bebop fans will recognize, **inspired by, not copied from**, the anime.
 
 - More playful than Rocket League, which takes a lot of practice to get into. Still skill-based, with fantasy mechanics: "not just cars pushing a ball."
 - "Not rewriting the whole gaming experience": a familiar sport with a few distinguishing mechanics.
@@ -107,7 +107,7 @@ The world is space-western; the interface feels like Ed built it. Free, playful,
 
 ## Flying and handling
 
-**New direction: an agile, omnidirectional spaceship.** You're imagining fights in space, inside a sphere or a box, with no fixed "down." It's less of a hovercraft now. Get this movement feeling right first, then build on it.
+**New direction: an agile, omnidirectional spaceship.** You're imagining fights in space, inside a sphere or a box, with no fixed "down." It's less of a fighter now. Get this movement feeling right first, then build on it.
 
 - The left stick (W/S on keyboard) pitches the nose: stick up is up, stick down is down. Mixed with left and right, it makes diagonals.
 - Accelerate on the right trigger, decelerate on the left trigger, so you go forward and back with just those two, in any direction.
@@ -121,12 +121,12 @@ The world is space-western; the interface feels like Ed built it. Free, playful,
 - **Gun heat (2026-12-08):** no aim assist. Holding fire heats the guns (a ring round the cursor, teal to red); 7 s of nonstop fire overheats them: a forced 1.5 s stop (ring flashes), then they cool and you can fire again at any point. Bots share the same rule. Tune `heatLimit`, `coolTime`, `overheatPause` on ShipWeapon.
 - **Gravity per map (2026-12-08):** each map's ArenaMap sets a heavy, arcade-style pull (Simulator 0, Sewer 9.81 = Earth, Underground City 30, Desert 45, Sky Island 60). The wings hold you by airspeed; slow down and you drop and the nose tips into a dive. Climbing costs speed, diving gains it; hard hits on scenery or the ground (falls too) do damage. The Hacker's Cyberattack jams nearby enemies' controls for 5 seconds.
 
-The notes below are from the hovercraft version. The Space Flight checkbox on the HoverCraft component switches between the two.
+The notes below are from the fighter version. The Space Flight checkbox on the fighter component switches between the two.
 
 Your #1 priority is that maneuvering feels clean.
 
-**What you wanted the hovercraft to feel like:**
-- Floaty, like a hovercraft floating in space, not a car.
+**What you wanted the fighter to feel like:**
+- Floaty, like a fighter floating in space, not a car.
 - Easy-to-understand controls, on both keyboard and controller.
 - Full X, Y and Z range of motion.
 - A slight punishment for hitting things, without disorienting the player.
@@ -165,7 +165,7 @@ Your #1 priority is that maneuvering feels clean.
 
 ## Ships and characters
 
-- Each hovercraft is inspired by a Cowboy Bebop character and modeled on the show's crafts.
+- Each fighter is inspired by a Cowboy Bebop character and modeled on the show's crafts.
 - Each craft has a **special** with a cooldown and an **ult** with a longer cooldown. Both should reflect the character.
 - **Ed's craft:** light, agile, fast and slippery, with less power, matching her personality and build. Playful, inventive, a bit chaotic, joyful.
 - **Ed's special idea:** hack or stun other players' crafts.
@@ -196,12 +196,12 @@ The last two points come from a garbled part of your message ("the flag can fall
 ## Arenas
 
 1. **Desert (built first):** references Session 17, "Mushroom Samba": an abandoned field with posts as goals, cactuses, a watermelon stand, and a train. Your Unity desert packs add more variety than the web game's cactuses.
-2. **Water:** hovercrafts skim over animated water.
+2. **Water:** fighters skim over animated water.
 3. **City:** evokes one of the anime's cities.
 
 ## Later ideas
 
-- Wall climbing: the hovercraft sticks to and drives up steep slopes and walls, Rocket League style.
+- Wall climbing: the fighter sticks to and drives up steep slopes and walls, Rocket League style.
 - Sideways rotation and flips.
 - Design a HUD slot for abilities; the old "SPECIAL // COMING SOON" placeholder has been removed.
 - **Maps and modes (built):** every map is a self-contained scene in Assets/Maps with a Map Rig (ship, camera, sun, HUD, floating TV, MapManager); the game starts in Home.unity. The original desert Training arena is the first map, Desert Training, unchanged. Each map has an ArenaMap that marks the player start, team spawns (1v1, 3v3), flag spots and the play area. Space Cowboy ▸ Maps ▸ New Map makes a ready-to-edit map; any scene saved in Assets/Maps appears on the menu by itself. To test a map, open its scene and press Play (it runs Training). (The menu has since moved to the bunker; see Menu and world flow.)

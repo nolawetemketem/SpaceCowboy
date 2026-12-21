@@ -1,13 +1,21 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using FMODUnity;
+using FMOD.Studio;
+using UnityEngine.PlayerLoop;
 
 namespace SpaceCowboy
 {
     /// <summary>A computer pilot for the empty seats in a match.</summary>
     [RequireComponent(typeof(Rigidbody), typeof(ShipWeapon), typeof(Damageable))]
+    [RequireComponent(typeof(StudioEventEmitter))]
+    
     public class BotPilot : MonoBehaviour
     {
+        [field: SerializeField] private EventInstance playerFighterSound;
+        [field: SerializeField] private StudioEventEmitter eventEmitter;
+
         [Header("Flying")]
         [Tooltip("Units per second, cruising.")]
         public float cruiseSpeed = 95f;
@@ -44,7 +52,7 @@ namespace SpaceCowboy
         public Func<IEnumerable<Damageable>> enemies;
         public ArenaMap map;
 
-        Rigidbody body;
+        Rigidbody rb;
         ShipWeapon weapon;
         float kickLeft, slowLeft, jamLeft, sink;
         Damageable health;
@@ -57,13 +65,20 @@ namespace SpaceCowboy
 
         void Awake()
         {
-            body = GetComponent<Rigidbody>();
+            rb = GetComponent<Rigidbody>();
             weapon = GetComponent<ShipWeapon>();
             health = GetComponent<Damageable>();
             lookAgain = UnityEngine.Random.value * 0.5f;
         }
 
-        void Start() => PickPatrolSpot();
+        void Start() {
+            PickPatrolSpot();
+            // playerFighterSound = AudioManager.instance.CreateEventInstance(FMODEvents.instance.fighterSound);
+            eventEmitter = AudioManager.instance.InitializeEventEmitter(FMODEvents.instance.fighterSound, this.gameObject);
+            eventEmitter.OverrideAttenuation = true;
+            eventEmitter.OverrideMaxDistance = 300;
+            eventEmitter.Play();
+        }
 
         void FixedUpdate()
         {
@@ -111,14 +126,39 @@ namespace SpaceCowboy
             Quaternion facing = Quaternion.LookRotation(wanted, Vector3.up);
             float turnSide = Vector3.Dot(transform.right, wanted);
             facing *= Quaternion.Euler(0f, 0f, -turnSide * 50f);
-            Quaternion turned = Quaternion.RotateTowards(body.rotation, facing, turnRate * dt);
-            body.MoveRotation(turned);
+            Quaternion turned = Quaternion.RotateTowards(rb.rotation, facing, turnRate * dt);
+            rb.MoveRotation(turned);
             Vector3 ahead = turned * Vector3.forward;
             if (map) speed = Mathf.Max(speed * 0.3f, speed - map.gravity * ahead.y * 0.6f); // climbing costs speed, diving gains it, like yours
-            body.MovePosition(here + KeepOutOfWalls(here, (ahead * speed + Vector3.down * Sag(speed, dt)) * dt));
+            rb.MovePosition(here + KeepOutOfWalls(here, (ahead * speed + Vector3.down * Sag(speed, dt)) * dt));
 
             if (jammed) weapon.triggerHeld = false;
             else Shoot(here, aimAt, dt);
+
+
+            UpdateSound();
+        }
+
+        private void UpdateSound()
+        {
+            
+            eventEmitter.SetParameter(FMODEvents.FIGHTER_PARAM_RPM, 3 * rb.linearVelocity.magnitude);
+
+            // if (rb.linearVelocity.x != 0)
+            // {
+                // PLAYBACK_STATE playbackState;
+                // playerFighterSound.getPlaybackState(out playbackState);
+                // if (playbackState.Equals(PLAYBACK_STATE.STOPPED))
+                // {
+                //     playerFighterSound.start();
+                //     Debug.Log("playerFighterSound Started");
+                // }
+            // }
+
+            // else
+            // {
+                // playerFighterSound.stop(STOP_MODE.ALLOWFADEOUT);
+            // }
         }
 
         // --- Choosing a target --------------------------------------------------------------------
@@ -236,7 +276,7 @@ namespace SpaceCowboy
             // Something solid ahead: turn along its surface (and up).
             float look = Mathf.Max(80f, speed * 1.6f);
             if (Physics.SphereCast(here, 6f, transform.forward, out var hit, look, ~0, QueryTriggerInteraction.Ignore)
-                && hit.rigidbody != body && !hit.collider.GetComponentInParent<Damageable>()) // ships: see breaking away
+                && hit.rigidbody != rb && !hit.collider.GetComponentInParent<Damageable>()) // ships: see breaking away
             {
                 float urgency = 1f - hit.distance / look;
                 wanted = (wanted + hit.normal * (1f + urgency * 3f) + Vector3.up * urgency).normalized;
@@ -264,7 +304,7 @@ namespace SpaceCowboy
             float length = move.magnitude;
             if (length < 1e-5f) return move;
             if (Physics.SphereCast(here, ShipRadius, move / length, out var hit, length + ShipRadius, ~0, QueryTriggerInteraction.Ignore)
-                && hit.rigidbody != body && !hit.collider.GetComponentInParent<Damageable>())
+                && hit.rigidbody != rb && !hit.collider.GetComponentInParent<Damageable>())
                 move = Vector3.ProjectOnPlane(move, hit.normal);
 
             // Never further out: if this step ends outside the map, it can only go along the edge or back in.
@@ -310,7 +350,7 @@ namespace SpaceCowboy
         bool ClearShot(Vector3 here, Damageable enemy)
         {
             Vector3 to = enemy.transform.position - here;
-            if (!Projectile.Cast(here, to.normalized, to.magnitude, body, out var hit)) return true;
+            if (!Projectile.Cast(here, to.normalized, to.magnitude, rb, out var hit)) return true;
             var thing = hit.collider.GetComponentInParent<Damageable>();
             return thing == enemy;
         }

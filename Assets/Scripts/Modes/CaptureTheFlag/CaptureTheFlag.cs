@@ -32,7 +32,7 @@ namespace SpaceCowboy
         readonly List<Object> made = new();
         const int PlayerTeam = Amber;
 
-        HoverCraft ship;
+        FighterMovement ship;
         Damageable health;
         Hud hud;
         Flag holding;
@@ -48,7 +48,7 @@ namespace SpaceCowboy
         public static string TeamName(int team) => TeamNames[team];
         public static Color TeamColor(int team) => TeamColors[team];
 
-        public static CaptureTheFlag Create(ArenaMap map, HoverCraft ship, Hud hud)
+        public static CaptureTheFlag Create(ArenaMap map, FighterMovement ship, Hud hud)
         {
             var game = new GameObject("Capture the Flag").AddComponent<CaptureTheFlag>();
             game.ship = ship;

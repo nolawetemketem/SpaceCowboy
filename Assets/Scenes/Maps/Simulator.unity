@@ -2898,6 +2898,38 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1328549722}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1360677018
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 491474423}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7421707c1aed4a1fa6d1fcd228c3c4e9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpaceCowboy.Glow
+  color: {r: 1, g: 0.5411765, b: 0.12156863, a: 1}
+  brightness: 1.4
+  lightRange: 110
+  lightIntensity: 3
+--- !u!114 &1365016135
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1062778678}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7421707c1aed4a1fa6d1fcd228c3c4e9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpaceCowboy.Glow
+  color: {r: 1, g: 0.5411765, b: 0.12156863, a: 1}
+  brightness: 1.4
+  lightRange: 110
+  lightIntensity: 3
 --- !u!1 &1464488812
 GameObject:
   m_ObjectHideFlags: 0
@@ -3010,6 +3042,22 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1464488812}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1496856423
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 899577351}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7421707c1aed4a1fa6d1fcd228c3c4e9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpaceCowboy.Glow
+  color: {r: 1, g: 0.5411765, b: 0.12156863, a: 1}
+  brightness: 1.4
+  lightRange: 110
+  lightIntensity: 3
 --- !u!1 &1535330910
 GameObject:
   m_ObjectHideFlags: 0
@@ -3153,6 +3201,38 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1699478012}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1663406895
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 979636466}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7421707c1aed4a1fa6d1fcd228c3c4e9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpaceCowboy.Glow
+  color: {r: 1, g: 0.5411765, b: 0.12156863, a: 1}
+  brightness: 1.4
+  lightRange: 110
+  lightIntensity: 3
+--- !u!114 &1680567785
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1992618266}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7421707c1aed4a1fa6d1fcd228c3c4e9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpaceCowboy.Glow
+  color: {r: 1, g: 0.5411765, b: 0.12156863, a: 1}
+  brightness: 1.4
+  lightRange: 110
+  lightIntensity: 3
 --- !u!1 &1699478010
 GameObject:
   m_ObjectHideFlags: 0
@@ -3240,6 +3320,10 @@ PrefabInstance:
       propertyPath: m_TextStyleHashCode
       value: -1183493901
       objectReference: {fileID: 0}
+    - target: {fileID: 505051030151008105, guid: e4339462627094fa4b29cebc36622095, type: 3}
+      propertyPath: attenuationObject
+      value: 
+      objectReference: {fileID: 1700817060}
     - target: {fileID: 1518357011921884603, guid: e4339462627094fa4b29cebc36622095, type: 3}
       propertyPath: m_AnchorMax.x
       value: 0
@@ -3384,6 +3468,10 @@ PrefabInstance:
       propertyPath: m_TextStyleHashCode
       value: -1183493901
       objectReference: {fileID: 0}
+    - target: {fileID: 7128782859642312792, guid: e4339462627094fa4b29cebc36622095, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: -8.9999695
+      objectReference: {fileID: 0}
     - target: {fileID: 7286646037549032375, guid: e4339462627094fa4b29cebc36622095, type: 3}
       propertyPath: map
       value: 
@@ -3484,7 +3572,8 @@ PrefabInstance:
       propertyPath: m_TextStyleHashCode
       value: -1183493901
       objectReference: {fileID: 0}
-    m_RemovedComponents: []
+    m_RemovedComponents:
+    - {fileID: 6671204592887922470, guid: e4339462627094fa4b29cebc36622095, type: 3}
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []
@@ -3492,6 +3581,11 @@ PrefabInstance:
 --- !u!108 &1700817059 stripped
 Light:
   m_CorrespondingSourceObject: {fileID: 3808472264803580714, guid: e4339462627094fa4b29cebc36622095, type: 3}
+  m_PrefabInstance: {fileID: 1700817058}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &1700817060 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 6097463087836639358, guid: e4339462627094fa4b29cebc36622095, type: 3}
   m_PrefabInstance: {fileID: 1700817058}
   m_PrefabAsset: {fileID: 0}
 --- !u!1 &1756013330
@@ -3522,8 +3616,8 @@ Transform:
   m_GameObject: {fileID: 1756013330}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -746.66693, y: -204.9299, z: 28.463717}
-  m_LocalScale: {x: 156.14268, y: 1761.238, z: 74.99472}
+  m_LocalPosition: {x: -746.66693, y: -410, z: 28.463717}
+  m_LocalScale: {x: 156.14268, y: 1451.9646, z: 74.99472}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 532546953}
@@ -3830,6 +3924,22 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1838301664}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1843248216
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1045386693}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7421707c1aed4a1fa6d1fcd228c3c4e9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpaceCowboy.Glow
+  color: {r: 1, g: 0.5411765, b: 0.12156863, a: 1}
+  brightness: 1.4
+  lightRange: 110
+  lightIntensity: 3
 --- !u!1 &1885766702
 GameObject:
   m_ObjectHideFlags: 0
@@ -3973,6 +4083,22 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1898165866}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1899876403
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 985824491}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7421707c1aed4a1fa6d1fcd228c3c4e9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpaceCowboy.Glow
+  color: {r: 1, g: 0.5411765, b: 0.12156863, a: 1}
+  brightness: 1.4
+  lightRange: 110
+  lightIntensity: 3
 --- !u!1 &1942121852
 GameObject:
   m_ObjectHideFlags: 0
@@ -4709,118 +4835,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2120738571}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
---- !u!114 &1360677018
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 491474423}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7421707c1aed4a1fa6d1fcd228c3c4e9, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpaceCowboy.Glow
-  color: {r: 1, g: 0.5411765, b: 0.12156863, a: 1}
-  brightness: 1.4
-  lightRange: 110
-  lightIntensity: 3
---- !u!114 &1496856423
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 899577351}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7421707c1aed4a1fa6d1fcd228c3c4e9, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpaceCowboy.Glow
-  color: {r: 1, g: 0.5411765, b: 0.12156863, a: 1}
-  brightness: 1.4
-  lightRange: 110
-  lightIntensity: 3
---- !u!114 &1663406895
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 979636466}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7421707c1aed4a1fa6d1fcd228c3c4e9, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpaceCowboy.Glow
-  color: {r: 1, g: 0.5411765, b: 0.12156863, a: 1}
-  brightness: 1.4
-  lightRange: 110
-  lightIntensity: 3
---- !u!114 &1899876403
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 985824491}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7421707c1aed4a1fa6d1fcd228c3c4e9, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpaceCowboy.Glow
-  color: {r: 1, g: 0.5411765, b: 0.12156863, a: 1}
-  brightness: 1.4
-  lightRange: 110
-  lightIntensity: 3
---- !u!114 &1843248216
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1045386693}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7421707c1aed4a1fa6d1fcd228c3c4e9, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpaceCowboy.Glow
-  color: {r: 1, g: 0.5411765, b: 0.12156863, a: 1}
-  brightness: 1.4
-  lightRange: 110
-  lightIntensity: 3
---- !u!114 &1365016135
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1062778678}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7421707c1aed4a1fa6d1fcd228c3c4e9, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpaceCowboy.Glow
-  color: {r: 1, g: 0.5411765, b: 0.12156863, a: 1}
-  brightness: 1.4
-  lightRange: 110
-  lightIntensity: 3
---- !u!114 &1680567785
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1992618266}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7421707c1aed4a1fa6d1fcd228c3c4e9, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpaceCowboy.Glow
-  color: {r: 1, g: 0.5411765, b: 0.12156863, a: 1}
-  brightness: 1.4
-  lightRange: 110
-  lightIntensity: 3
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

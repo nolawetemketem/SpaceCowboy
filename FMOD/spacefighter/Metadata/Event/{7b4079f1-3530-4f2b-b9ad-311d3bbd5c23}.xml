@@ -34,6 +34,10 @@
 		</relationship>
 		<relationship name="parameters">
 			<destination>{e4780740-96c3-40be-abdf-4d8a753c28bd}</destination>
+			<destination>{57540e2d-cda9-4118-b174-a42f25b89667}</destination>
+		</relationship>
+		<relationship name="banks">
+			<destination>{a047892b-56c9-490b-a1e5-ee55779b9713}</destination>
 		</relationship>
 	</object>
 	<object class="EventMixer" id="{ed684ab7-6a5e-48a2-b9b4-f8d418c08a71}">
@@ -42,6 +46,9 @@
 		</relationship>
 	</object>
 	<object class="MasterTrack" id="{9317e50c-ec06-448e-9a3a-3aa633949db5}">
+		<relationship name="modules">
+			<destination>{c1d1cce4-84fe-4181-bb93-db9251492112}</destination>
+		</relationship>
 		<relationship name="mixerGroup">
 			<destination>{68fcb8eb-ce25-4b2d-bf15-cd7ff7d954a9}</destination>
 		</relationship>
@@ -85,6 +92,11 @@
 			<destination>{ffacbb51-b641-476f-a644-fa27fd707020}</destination>
 		</relationship>
 	</object>
+	<object class="ActionSheet" id="{57540e2d-cda9-4118-b174-a42f25b89667}">
+		<relationship name="modules">
+			<destination>{c1d1cce4-84fe-4181-bb93-db9251492112}</destination>
+		</relationship>
+	</object>
 	<object class="EventMixerMaster" id="{68fcb8eb-ce25-4b2d-bf15-cd7ff7d954a9}">
 		<relationship name="effectChain">
 			<destination>{86cec678-9d45-4fa8-9e61-52373764088f}</destination>
@@ -96,6 +108,7 @@
 			<destination>{ed684ab7-6a5e-48a2-b9b4-f8d418c08a71}</destination>
 		</relationship>
 	</object>
+	<object class="MultiSound" id="{c1d1cce4-84fe-4181-bb93-db9251492112}" />
 	<object class="MixerBusEffectChain" id="{a94e076d-8ab5-444e-8a15-8d9187f71c6b}">
 		<relationship name="effects">
 			<destination>{4b15c3fa-4645-48b3-ace2-398fb31d6602}</destination>
@@ -124,6 +137,9 @@
 		</relationship>
 	</object>
 	<object class="EventMixerGroup" id="{efe8c98f-7286-49ff-9112-8fa8ab27a59f}">
+		<property name="volume">
+			<value>-2</value>
+		</property>
 		<property name="name">
 			<value>Audio 2</value>
 		</property>
@@ -162,7 +178,7 @@
 	</object>
 	<object class="EventMixerGroup" id="{8c94076c-d1e6-47bc-9d53-ad492457e8a3}">
 		<property name="volume">
-			<value>-3.5</value>
+			<value>-3</value>
 		</property>
 		<property name="name">
 			<value>Audio 1</value>
@@ -189,10 +205,10 @@
 			<value>pitch</value>
 		</property>
 		<property name="root">
-			<value>200</value>
+			<value>35</value>
 		</property>
 		<property name="pitchAtMinimum">
-			<value>0.954999983</value>
+			<value>0.919999957</value>
 		</property>
 	</object>
 	<object class="ADSRModulator" id="{7526e49c-6c53-4bc9-a1f0-a56ed89d7233}">
@@ -203,7 +219,7 @@
 			<value>-100</value>
 		</property>
 		<property name="attackTime">
-			<value>520</value>
+			<value>260</value>
 		</property>
 		<property name="peakValue">
 			<value>100</value>
@@ -287,13 +303,13 @@
 	</object>
 	<object class="ThreeEQEffect" id="{d24bd7bc-0533-4726-aad0-231b7221ae4d}">
 		<property name="lowGain">
-			<value>-5.5</value>
+			<value>-10</value>
 		</property>
 		<property name="midGain">
-			<value>-8.5</value>
+			<value>-15</value>
 		</property>
 		<property name="highGain">
-			<value>-19</value>
+			<value>-36</value>
 		</property>
 	</object>
 	<object class="MixerBusFader" id="{f90fc6bc-206b-4503-8534-b0de1124f772}" />
@@ -317,11 +333,14 @@
 		</property>
 	</object>
 	<object class="ThreeEQEffect" id="{6b6f70e4-a802-414c-80d9-fdf3d63865a4}">
+		<property name="lowGain">
+			<value>-6</value>
+		</property>
 		<property name="midGain">
-			<value>-19.5</value>
+			<value>-20</value>
 		</property>
 		<property name="highGain">
-			<value>-45</value>
+			<value>-52</value>
 		</property>
 	</object>
 	<object class="MixerBusFader" id="{32d5fe15-50de-446e-8bf8-0754132ad400}" />

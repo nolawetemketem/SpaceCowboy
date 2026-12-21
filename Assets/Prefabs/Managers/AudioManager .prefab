@@ -1,0 +1,140 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &2108730238464126958
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 115194759810528092}
+  - component: {fileID: 1254969861567413745}
+  m_Layer: 0
+  m_Name: 'AudioManager '
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &115194759810528092
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2108730238464126958}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 559.72205, y: 0.00001, z: -43.06911}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 5662873218378735359}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1254969861567413745
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2108730238464126958}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 531ade984b5fb433cbca17a2196c508a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AudioManager
+--- !u!1 &7175240504594848694
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5662873218378735359}
+  - component: {fileID: 1468253941984532878}
+  m_Layer: 0
+  m_Name: FMODEvents
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5662873218378735359
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7175240504594848694}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: -0.00001, z: -0.000038146973}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 115194759810528092}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1468253941984532878
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7175240504594848694}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 02d4410fdc51a4bc38caba015c645186, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FMODEvents
+  <homeAmbiance>k__BackingField:
+    Guid:
+      Data1: 854984201
+      Data2: 1254066615
+      Data3: -232828267
+      Data4: -1386355755
+    Path: event:/Ambiance/HomeHanger
+  <raceMusic>k__BackingField:
+    Guid:
+      Data1: -2073103508
+      Data2: 1087785220
+      Data3: 172212118
+      Data4: 1323342538
+    Path: event:/Music/Race
+  <targetCollectedSound>k__BackingField:
+    Guid:
+      Data1: -1564643144
+      Data2: 1240586048
+      Data3: -862380113
+      Data4: 1915316507
+    Path: event:/SFX/Fighter/Damage/Wreck
+  <fighterSound>k__BackingField:
+    Guid:
+      Data1: 629406020
+      Data2: 1113526209
+      Data3: 2039033237
+      Data4: 54935850
+    Path: event:/SFX/Fighter/FighterMeta
+  <laserBulletSound>k__BackingField:
+    Guid:
+      Data1: 1412669608
+      Data2: 1314659715
+      Data3: -134467670
+      Data4: -1910573922
+    Path: event:/SFX/Weapons/LaserBullets
+  <impactSound>k__BackingField:
+    Guid:
+      Data1: -891572583
+      Data2: 1328174737
+      Data3: -20572792
+      Data4: -358906287
+    Path: event:/SFX/Fighter/Damage/Impact
+  <wreckSound>k__BackingField:
+    Guid:
+      Data1: -1564643144
+      Data2: 1240586048
+      Data3: -862380113
+      Data4: 1915316507
+    Path: event:/SFX/Fighter/Damage/Wreck

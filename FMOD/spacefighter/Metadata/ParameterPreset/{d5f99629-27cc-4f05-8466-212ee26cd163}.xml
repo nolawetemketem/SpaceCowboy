@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<objects serializationModel="Studio.02.04.00">
+	<object class="ParameterPreset" id="{d5f99629-27cc-4f05-8466-212ee26cd163}">
+		<property name="name">
+			<value>Atmosphere</value>
+		</property>
+		<relationship name="folder">
+			<destination>{e1a85c83-07d8-4497-82d2-b1c39541ef5b}</destination>
+		</relationship>
+		<relationship name="parameter">
+			<destination>{7c00c0fa-5a5c-4509-b554-e9fa0cbf80e1}</destination>
+		</relationship>
+	</object>
+	<object class="GameParameter" id="{7c00c0fa-5a5c-4509-b554-e9fa0cbf80e1}">
+		<property name="parameterType">
+			<value>1</value>
+		</property>
+		<property name="maximum">
+			<value>2</value>
+		</property>
+		<property name="initialValue">
+			<value>0</value>
+		</property>
+	</object>
+</objects>
