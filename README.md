@@ -1,4 +1,4 @@
-# SpaceCowboy (WIP)
+# SpaceCowboy(WIP)
 
 ![Racing through The Sewer](Docs/Screenshots/race.jpg)
 
